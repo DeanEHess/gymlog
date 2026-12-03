@@ -176,7 +176,7 @@ const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)};
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
-const APPV='web15';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const APPV='web16';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -354,7 +354,7 @@ function vTodayList(){
       ${condHtml()}
       <div class="row" style="margin-top:8px"><button class="btn" data-a="pickt">${pickOpen||ui.pickask?'변경 닫기':'프로그램·주차·Day 변경'}</button></div>${pickOpen||ui.pickask?pickerHtml():''}</div>`;
   }
-  h=ormqHtml()+(conflict&&conflict===date?conflictHtml():'')+h;
+  h=(ui.ormq&&ui.ormq.att?'':ormqHtml())+(conflict&&conflict===date?conflictHtml():'')+h;
   if(!cur.free&&cur.tip)h+=`<details class="card" style="padding:4px 12px"><summary class="mute">💡 ${cur.week}주차 팁</summary><div class="mute" style="margin:0 0 8px">${esc(String(cur.tip).replace(/^💡\s*/,''))}</div></details>`;
   if(ui.add)h+=addPanel();
   cur.exercises.forEach((e,i)=>h+=vEx(e,i));
@@ -420,7 +420,7 @@ function vTodayFocus(){
   if(pickOpen)h+=pickSheet();
   if(ui.pickask)h+=`<div class="panel"><b>편집한 내용이 사라집니다</b><div class="mute">운동 교체·메모·세트 편집이 새로 불러올 운동으로 대체됩니다.</div><div class="row" style="margin-top:6px"><button class="btn pri" data-a="pickok">바꾸기</button><button class="btn" data-a="pickno">취소</button></div></div>`;
   h+='</div>'+lackCard()+(ui.add?addPanel():'');
-  h=ormqHtml()+(conflict&&conflict===date?conflictHtml():'')+h;
+  h=(ui.ormq&&ui.ormq.att?'':ormqHtml())+(conflict&&conflict===date?conflictHtml():'')+h;
   if(!n)return h;
   h+=`<div class="fxbar"><span>${i<n?'종목 '+(i+1)+' / '+n:'마무리'} · 세트 ${st.done}/${st.total}</span><button class="btn" data-a="fxall" style="min-height:36px;padding:4px 12px">${fxAll?'목록 닫기':'전체 보기'}</button></div>
   <div class="dots">${cur.exercises.map((e,k)=>`<button data-a="fxgo" data-i="${k}" class="${k===i?'on':exDone(e)?'ok':''}" aria-label="${esc(cleanName(e.name)||'운동 '+(k+1))}">${k+1}</button>`).join('')}<button data-a="fxgo" data-i="${n}" class="${i===n?'on':''}">끝</button></div>`;
@@ -608,7 +608,7 @@ function vEx(e,i){
     </div>`;
   });
   if(e.attempt){const ok=e.sets.filter(q=>q.done&&!q.fail&&+q.w),bw=ok.length?Math.max(...ok.map(q=>+q.w)):0;
-    if(bw)h+=`<div class="panel"><b>최고 성공 ${nf(bw)}kg</b> <button class="btn pri" data-a="recatt" data-i="${i}" style="margin-left:6px">프로필에 1RM으로 기록</button></div>`}
+    if(bw){const done_=hasRecord(e.lift,bw,cur.date);h+=`<div class="panel"><b>최고 성공 ${nf(bw)}kg</b> ${done_?`<button class="btn" disabled style="margin-left:6px">✓ 프로필에 기록됨</button>`:`<button class="btn pri" data-a="recatt" data-i="${i}" style="margin-left:6px">프로필에 1RM으로 기록</button>`}${ui.ormq&&ui.ormq.att&&ui.ormq.lift===e.lift?ormqHtml():''}</div>`}}
   h+=`<div class="mute" style="margin-top:8px;font-size:12px">세트 추가·삭제, 운동 교체, 메모는 오른쪽 위 ⋮</div></div>`;
   return h;
 }
@@ -799,9 +799,13 @@ function adherenceCard(){
   ${rows.length?rows.map(o=>{const r=o.done/o.plan;return`<div class="mrow" style="grid-template-columns:1fr 64px 50px"><span style="min-width:0;${r<.6?'color:var(--warn);font-weight:700':''}">${esc(o.name)}</span><div class="mbar"><i style="width:${(r*100).toFixed(0)}%;${r<.6?'background:var(--warn)':''}"></i></div><b class="num" style="text-align:right">${o.done}/${o.plan}</b></div>`}).join(''):'<div class="mute">이 앱에 기록된 운동일이 아직 없습니다.</div>'}
   <div class="mute">완료율이 60% 미만인 종목은 주황색으로 표시됩니다. 앱을 열지 않은 날은 종목별 집계에 들어가지 않고 위 '운동일 수행'에만 반영됩니다.</div></div>`;
 }
-function addRecord(lift,kg,d,note){
+const hasRecord=(lift,kg,d)=>(PROFILE.records||[]).some(r=>r.date===d&&r.lift===lift&&+r.kg===+kg);
+function addRecord(lift,kg,d,note,att){
+  if(hasRecord(lift,kg,d)){toast('이미 프로필에 기록돼 있어요: '+LN[lift]+' '+nf(kg)+'kg');return false}
   PROFILE.records=(PROFILE.records||[]).concat([{date:d,lift,kg,note:note||''}]);saveProfile();
-  if(S.orm[lift]!==kg)ui={ormq:{lift,kg}};
+  toast('프로필에 기록했어요: '+LN[lift]+' '+nf(kg)+'kg ('+d.slice(5)+')');
+  if(S.orm[lift]!==kg)ui={ormq:{lift,kg,att:!!att}};
+  return true;
 }
 function ormqHtml(){
   const q=ui.ormq;if(!q)return'';const cur_=S.orm[q.lift],lower=q.kg<cur_;
@@ -1887,7 +1891,7 @@ document.addEventListener('click',e=>{
   else if(a==='why'){const q=cur.exercises[i].sets[j];q.why=q.why===t.dataset.v?'':t.dataset.v;scheduleSave();render()}
   else if(a==='cond'){applyCond(t.dataset.c);scheduleSave();render()}
   else if(a==='fail'){const e2=cur.exercises[i],q=e2.sets[j];q.fail=!q.fail;if(q.fail){q.done=false;q.doneAt=Date.now();startRest(e2.rest||150)}else delete q.doneAt;scheduleSave();render()}
-  else if(a==='recatt'){const e2=cur.exercises[i],ok=e2.sets.filter(q=>q.done&&!q.fail&&+q.w),bw=Math.max(...ok.map(q=>+q.w));addRecord(e2.lift,bw,cur.date,'테스트('+(cur.week||'')+'주차)');render()}
+  else if(a==='recatt'){const e2=cur.exercises[i],ok=e2.sets.filter(q=>q.done&&!q.fail&&+q.w),bw=Math.max(...ok.map(q=>+q.w));addRecord(e2.lift,bw,cur.date,'테스트('+(cur.week||'')+'주차)',true);render();const q_=document.querySelector('[data-a=ormyes]');if(q_)q_.scrollIntoView({block:'center'})}
   else if(a==='ormyes'){const q=ui.ormq;S.orm[q.lift]=q.kg;saveSettings();ui={};render()}
   else if(a==='ormno'){ui={};render()}
   else if(a==='delday'){if(!ui.delday){ui.delday=true;render();return}deleteLog(date);ui={};render()}
