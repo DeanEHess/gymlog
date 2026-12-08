@@ -17,17 +17,17 @@
 <style>
 :root{
   --bg:#f3f0e8; --card:#fbf9f4; --fg:#1d1c1a; --mute:#6f6a60; --line:#dcd6c8;
-  --acc:#d4491a; --accT:#a8360d; --acc-fg:#fff; --ok:#2f7d4f; --ok-bg:#e1efe5; --warn:#8a5400;
-  --inp:#fff; --shadow:0 1px 0 rgba(0,0,0,.04);
+  --acc:#cc4418; --accT:#a8360d; --acc-fg:#fff; --ok:#2f7d4f; --ok-bg:#e1efe5; --ok-fg:#fff; --warn:#8a5400;
+  --racc:#ff7a4d; --inp:#fff; --shadow:0 1px 0 rgba(0,0,0,.04); --ease:cubic-bezier(.2,.8,.2,1);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#141413; --card:#1e1d1b; --fg:#ece8df; --mute:#9a9486; --line:#34322d;
-  --acc:#ff6a3a; --accT:#ff7a4d; --acc-fg:#1a0d06; --ok:#6fcf93; --ok-bg:#1f3327; --warn:#e0a63a;
-  --inp:#262523; --shadow:none; color-scheme:dark}}
+  --acc:#ff6a3a; --accT:#ff7a4d; --acc-fg:#1a0d06; --ok:#6fcf93; --ok-bg:#1f3327; --ok-fg:#0f2418; --warn:#e0a63a;
+  --racc:#a8360d; --inp:#262523; --shadow:none; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141413; --card:#1e1d1b; --fg:#ece8df; --mute:#9a9486; --line:#34322d;
-  --acc:#ff6a3a; --accT:#ff7a4d; --acc-fg:#1a0d06; --ok:#6fcf93; --ok-bg:#1f3327; --warn:#e0a63a;
-  --inp:#262523; --shadow:none; color-scheme:dark}
+  --acc:#ff6a3a; --accT:#ff7a4d; --acc-fg:#1a0d06; --ok:#6fcf93; --ok-bg:#1f3327; --ok-fg:#0f2418; --warn:#e0a63a;
+  --racc:#a8360d; --inp:#262523; --shadow:none; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;
   padding-block:0 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -56,13 +56,13 @@ textarea{resize:vertical;min-height:64px}
 input[type=number]{text-align:center}
 .btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-weight:500;min-height:44px}
 .btn.pri{background:var(--acc);color:var(--acc-fg);border-color:var(--acc);font-weight:700}
-.sethead,.set{display:grid;grid-template-columns:40px 1fr 1fr 62px 44px;gap:6px;align-items:center}
+.sethead,.set{display:grid;grid-template-columns:44px 1fr 1fr 52px 48px;gap:6px;align-items:center}
 .sethead{font-size:11px;color:var(--mute);text-align:center;margin-bottom:2px}
 .set{margin-top:6px}
 .set .n{text-align:center;font-weight:700;color:var(--mute)}
 .set .ok{height:46px;border-radius:8px;border:1px solid var(--line);background:var(--inp);font-size:18px;font-weight:700;color:var(--mute)}
-.set.done .ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.set.done input,.set.done select{background:var(--ok-bg);border-color:transparent}
+.set.done .ok{background:var(--ok);border-color:var(--ok);color:var(--ok-fg)}
+.set.done input,.set.done select,.set.done .rv{background:var(--ok-bg);border-color:transparent}
 .tgt{grid-column:2/-1;font-size:12px;color:var(--mute);margin-top:-2px;line-height:1.3}
 .plates{color:var(--warn)}
 .chk{display:flex;gap:10px;align-items:center;padding:6px 0}
@@ -73,12 +73,12 @@ input[type=number]{text-align:center}
 .card.ss{border-left:4px solid var(--acc)}
 .fxbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px;font-size:13px;color:var(--mute)}
 .dots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
-.dots button{min-width:36px;height:36px;padding:0 10px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--mute)}
+.dots button{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--mute)}
 .dots button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
 .dots button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
 .fxnav{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:0 0 12px}
 .fxnav .btn{min-height:54px;font-size:16px}
-.set.cur input,.set.cur select{border-color:var(--acc);border-width:2px}
+.set.cur input,.set.cur select,.set.cur .rv{border-color:var(--acc);border-width:2px}
 .set.cur .ok{border-color:var(--acc);color:var(--acc);border-width:2px}
 .menu{display:grid;gap:8px}
 .menu button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:62px;color:var(--fg)}
@@ -116,11 +116,37 @@ input[type=number]{text-align:center}
 .stats{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
 .stats b{font-size:24px;font-family:"Barlow Condensed",sans-serif}
 .pickday{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+/* v27 세트 편집: RIR 알약·± 버튼·완료 연출 (패턴 참고: Lucian UX/UI 갤러리 018·039·047·081·100, MIT) */
+.rv{height:46px;border-radius:8px;border:1px solid var(--line);background:var(--inp);font-size:17px;font-weight:700;color:var(--fg);font-family:"Barlow Condensed","Noto Sans KR",sans-serif;padding:0}
+.rv .mute{font-size:15px}
+.rv.auto{font-style:italic;opacity:.75}
+.set .rv.on{border-color:var(--acc);border-width:2px;background:var(--card)}
+.sedit{grid-column:1/-1;display:grid;gap:6px;padding:8px;margin-top:2px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.stps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stps>:only-child{grid-column:1/-1}
+.stp{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px}
+.stp>span{font-size:12px;color:var(--mute);min-width:22px;text-align:center}
+.stp button,.pills button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 17px/1 "Barlow Condensed","Noto Sans KR",sans-serif;padding:0;transition:transform .1s var(--ease),background-color .15s var(--ease)}
+.stp button:active,.pills button:active{transform:scale(.94)}
+.pills{display:grid;grid-template-columns:auto repeat(6,1fr);gap:4px;align-items:center}
+.pills .pl{font-size:11px;color:var(--mute);letter-spacing:.06em;padding:0 4px 0 2px}
+.pills button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
+@keyframes okpop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.set.pop .ok{animation:okpop .25s var(--ease)}
+#restbar .ring{flex:none;width:44px;height:44px;transform:rotate(-90deg)}
+#restbar .ring circle{fill:none;stroke-width:4}
+#restbar .ring .rt{stroke:currentColor;opacity:.2}
+#restbar .ring .rp{stroke:currentColor;stroke-linecap:round;stroke-dasharray:119.38;transition:stroke-dashoffset .25s linear}
+#restbar .rtx{flex:1;display:flex;flex-direction:column;line-height:1}
+#restbar .rtx span{font-size:12px;opacity:.7}
+#restbar.last .rp,#restbar.last b{color:var(--racc)}
+#restbar.paused b{opacity:.55}
+@media (prefers-reduced-motion:reduce){.set.pop .ok{animation:none}#restbar .ring .rp,.stp button,.pills button{transition:none}}
 #restbar{position:fixed;left:0;right:0;bottom:0;background:var(--fg);color:var(--bg);display:none;align-items:center;gap:10px;
   padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:20}
 #restbar.on{display:flex}
-#restbar b{font-size:30px;font-family:"Barlow Condensed",sans-serif;flex:1}
-#restbar button{background:transparent;border:1px solid currentColor;border-radius:8px;color:inherit;padding:7px 10px}
+#restbar b{font-size:30px;font-family:"Barlow Condensed",sans-serif}
+#restbar button{background:transparent;border:1px solid currentColor;border-radius:8px;color:inherit;padding:7px 12px;min-height:44px;min-width:48px}
 .hist{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 label.f{display:block;font-size:12px;color:var(--mute)}
@@ -141,8 +167,9 @@ svg{max-width:100%}
   <main id="view"></main>
 </div>
 <div id="toast" hidden></div>
-<div id="restbar"><span class="mute" style="color:inherit;opacity:.7">휴식</span><b id="restt">0:00</b>
-  <button data-rest="30">+30초</button><button data-rest="stop">끝</button></div>
+<div id="restbar"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="rt" cx="22" cy="22" r="19"/><circle class="rp" id="restp" cx="22" cy="22" r="19"/></svg>
+  <div class="rtx"><span>휴식</span><b id="restt" role="timer">0:00</b></div>
+  <button data-rest="pause" id="restpz">멈춤</button><button data-rest="30">+30초</button><button data-rest="stop">끝</button></div>
 
 <script>
 const PROG={"1":{"t":"거인화 v3.0 프로그램  |  1주차  |  적응·볼륨 확보","tip":"💡 1주차: 무게보다 \"남은 반복 수\"가 기준. 무겁게 느껴지면 중량 대신 휴식을 늘린다. 보조는 RIR 2~3이 되는 무게를 찾는 주 — 가볍게 시작해서 주마다 올린다.","d":[{"n":"가슴 / 등 (벤치 + 클로즈그립)","b":[{"t":"메인 : 벤치프레스","r":[{"l":"SET 1","k":"bench","p":0.725,"n":6,"m":"RIR 3"},{"l":"SET 2","k":"bench","p":0.725,"n":6,"m":"RIR 3"},{"l":"SET 3","k":"bench","p":0.725,"n":6,"m":"RIR 3"}]},{"t":"보조A : 클로즈그립 벤치 (삼두 락아웃)","r":[{"l":"SET 1","k":"bench","p":0.625,"n":10,"m":null},{"l":"SET 2","k":"bench","p":0.625,"n":10,"m":null},{"l":"SET 3","k":"bench","p":0.625,"n":10,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"풀업 / 랫풀다운","s":"3 × 6~10","m":"RIR 2, 풀업 우선"},{"l":"밴드 풀어파트","s":"2 × 15","m":"운동 전 먼저"}]}]},{"n":"스쿼트 + 하체 (벤치 없음)","b":[{"t":"메인 : 스쿼트","r":[{"l":"SET 1","k":"squat","p":0.725,"n":6,"m":"RIR 3"},{"l":"SET 2","k":"squat","p":0.725,"n":6,"m":"RIR 3"},{"l":"SET 3","k":"squat","p":0.725,"n":6,"m":"RIR 3"}]},{"t":"보조A : 루마니안 데드리프트","r":[{"l":"SET 1","k":"dead","p":0.5,"n":10,"m":null},{"l":"SET 2","k":"dead","p":0.5,"n":10,"m":null},{"l":"SET 3","k":"dead","p":0.5,"n":10,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"레그프레스","s":"3 × 10~12","m":"RIR 2, 풀 ROM"},{"l":"벤트오버 레터럴 레이즈","s":"3 × 12~20","m":"레그프레스 사이"}]}]},{"n":"어깨 / 팔 + 벤치 볼륨","b":[{"t":"메인 : 밀리터리 프레스","r":[{"l":"SET 1","k":"ohp","p":0.725,"n":6,"m":"RIR 3"},{"l":"SET 2","k":"ohp","p":0.725,"n":6,"m":"RIR 3"},{"l":"SET 3","k":"ohp","p":0.725,"n":6,"m":"RIR 3"}]},{"t":"보조A : 벤치프레스 (볼륨)","r":[{"l":"SET 1","k":"bench","p":0.65,"n":10,"m":null},{"l":"SET 2","k":"bench","p":0.65,"n":10,"m":null},{"l":"SET 3","k":"bench","p":0.65,"n":10,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"시티드 케이블로우","s":"3 × 8~10","m":"당긴 채 1초 수축"},{"l":"컬+삼두 슈퍼셋","s":"3 × 10~12","m":"쉬지 않고 연속"}]}]},{"n":"데드리프트 + 일시정지 스쿼트","b":[{"t":"메인 : 컨벤셔널 데드리프트 (매 반복 데드스톱)","r":[{"l":"SET 1","k":"dead","p":0.775,"n":5,"m":"RIR 3"},{"l":"SET 2","k":"dead","p":0.775,"n":5,"m":"RIR 3"},{"l":"SET 3","k":"dead","p":0.775,"n":5,"m":"RIR 3"}]},{"t":"보조A : 일시정지 스쿼트 (2초)","r":[{"l":"SET 1","k":"squat","p":0.625,"n":6,"m":"정지 2초"},{"l":"SET 2","k":"squat","p":0.625,"n":6,"m":"정지 2초"},{"l":"SET 3","k":"squat","p":0.625,"n":6,"m":"정지 2초"}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"힙쓰러스트","s":"3 × 10","m":"상단 1초 수축"},{"l":"셋업 큐 점검","s":"매 세트 전","m":"슬랙→바닥밀기→엉덩이·어깨 동시"}]}]}]},"2":{"t":"거인화 v3.0 프로그램  |  2주차  |  볼륨 유지","tip":"💡 2주차: 보조 더블 프로그레션 시작 — 반복 상한 도달하면 다음 주 +2.5kg. 추가 운동 없음, 정해진 것만 하고 마무리.","d":[{"n":"가슴 / 등 (벤치 + 클로즈그립)","b":[{"t":"메인 : 벤치프레스","r":[{"l":"SET 1","k":"bench","p":0.75,"n":6,"m":"RIR 2~3"},{"l":"SET 2","k":"bench","p":0.75,"n":6,"m":"RIR 2~3"},{"l":"SET 3","k":"bench","p":0.75,"n":6,"m":"RIR 2~3"}]},{"t":"보조A : 클로즈그립 벤치 (삼두 락아웃)","r":[{"l":"SET 1","k":"bench","p":0.58,"n":10,"m":null},{"l":"SET 2","k":"bench","p":0.58,"n":10,"m":null},{"l":"SET 3","k":"bench","p":0.58,"n":10,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"풀업 / 랫풀다운","s":"3 × 6~10","m":"RIR 2, 풀업 우선"},{"l":"밴드 풀어파트","s":"2 × 15","m":"운동 전 먼저"}]}]},{"n":"스쿼트 + 하체 (벤치 없음)","b":[{"t":"메인 : 스쿼트","r":[{"l":"SET 1","k":"squat","p":0.75,"n":6,"m":"RIR 2~3"},{"l":"SET 2","k":"squat","p":0.75,"n":6,"m":"RIR 2~3"},{"l":"SET 3","k":"squat","p":0.75,"n":6,"m":"RIR 2~3"}]},{"t":"보조A : 루마니안 데드리프트","r":[{"l":"SET 1","k":"dead","p":0.525,"n":10,"m":null},{"l":"SET 2","k":"dead","p":0.525,"n":10,"m":null},{"l":"SET 3","k":"dead","p":0.525,"n":10,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"레그프레스","s":"3 × 10~12","m":"RIR 2, 풀 ROM"},{"l":"벤트오버 레터럴 레이즈","s":"3 × 12~20","m":"레그프레스 사이"}]}]},{"n":"어깨 / 팔 + 벤치 볼륨","b":[{"t":"메인 : 밀리터리 프레스","r":[{"l":"SET 1","k":"ohp","p":0.75,"n":6,"m":"RIR 2~3"},{"l":"SET 2","k":"ohp","p":0.75,"n":6,"m":"RIR 2~3"},{"l":"SET 3","k":"ohp","p":0.75,"n":6,"m":"RIR 2~3"}]},{"t":"보조A : 벤치프레스 (볼륨)","r":[{"l":"SET 1","k":"bench","p":0.675,"n":10,"m":null},{"l":"SET 2","k":"bench","p":0.675,"n":10,"m":null},{"l":"SET 3","k":"bench","p":0.675,"n":10,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"시티드 케이블로우","s":"3 × 8~10","m":"당긴 채 1초 수축"},{"l":"컬+삼두 슈퍼셋","s":"3 × 10~12","m":"쉬지 않고 연속"}]}]},{"n":"데드리프트 + 일시정지 스쿼트","b":[{"t":"메인 : 컨벤셔널 데드리프트 (매 반복 데드스톱)","r":[{"l":"SET 1","k":"dead","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 2","k":"dead","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 3","k":"dead","p":0.8,"n":5,"m":"RIR 2~3"}]},{"t":"보조A : 일시정지 스쿼트 (2초)","r":[{"l":"SET 1","k":"squat","p":0.65,"n":6,"m":"정지 2초"},{"l":"SET 2","k":"squat","p":0.65,"n":6,"m":"정지 2초"},{"l":"SET 3","k":"squat","p":0.65,"n":6,"m":"정지 2초"}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"힙쓰러스트","s":"3 × 10","m":"상단 1초 수축"},{"l":"셋업 큐 점검","s":"매 세트 전","m":"슬랙→바닥밀기→엉덩이·어깨 동시"}]}]}]},"3":{"t":"거인화 v3.0 프로그램  |  3주차  |  강도 진입 (≥80%)","tip":"💡 3주차: 80% 이상 구간 진입. 세트 사이 3분 휴식을 지키면 40분 안에 끝난다. 데드 셋업 큐(슬랙 제거→바닥 밀기)를 매 세트 전에 확인.","d":[{"n":"가슴 / 등 (벤치 + 클로즈그립)","b":[{"t":"메인 : 벤치프레스","r":[{"l":"SET 1","k":"bench","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 2","k":"bench","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 3","k":"bench","p":0.8,"n":5,"m":"RIR 2~3"}]},{"t":"보조A : 클로즈그립 벤치 (삼두 락아웃)","r":[{"l":"SET 1","k":"bench","p":0.6,"n":8,"m":null},{"l":"SET 2","k":"bench","p":0.6,"n":8,"m":null},{"l":"SET 3","k":"bench","p":0.6,"n":8,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"풀업 / 랫풀다운","s":"3 × 6~10","m":"RIR 2, 풀업 우선"},{"l":"밴드 풀어파트","s":"2 × 15","m":"운동 전 먼저"}]}]},{"n":"스쿼트 + 하체 (벤치 없음)","b":[{"t":"메인 : 스쿼트","r":[{"l":"SET 1","k":"squat","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 2","k":"squat","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 3","k":"squat","p":0.8,"n":5,"m":"RIR 2~3"}]},{"t":"보조A : 루마니안 데드리프트","r":[{"l":"SET 1","k":"dead","p":0.55,"n":8,"m":null},{"l":"SET 2","k":"dead","p":0.55,"n":8,"m":null},{"l":"SET 3","k":"dead","p":0.55,"n":8,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"레그프레스","s":"3 × 10~12","m":"RIR 2, 풀 ROM"},{"l":"벤트오버 레터럴 레이즈","s":"3 × 12~20","m":"레그프레스 사이"}]}]},{"n":"어깨 / 팔 + 벤치 볼륨","b":[{"t":"메인 : 밀리터리 프레스","r":[{"l":"SET 1","k":"ohp","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 2","k":"ohp","p":0.8,"n":5,"m":"RIR 2~3"},{"l":"SET 3","k":"ohp","p":0.8,"n":5,"m":"RIR 2~3"}]},{"t":"보조A : 벤치프레스 (볼륨)","r":[{"l":"SET 1","k":"bench","p":0.7,"n":8,"m":null},{"l":"SET 2","k":"bench","p":0.7,"n":8,"m":null},{"l":"SET 3","k":"bench","p":0.7,"n":8,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"시티드 케이블로우","s":"3 × 8~10","m":"당긴 채 1초 수축"},{"l":"컬+삼두 슈퍼셋","s":"3 × 10~12","m":"쉬지 않고 연속"}]}]},{"n":"데드리프트 + 일시정지 스쿼트","b":[{"t":"메인 : 컨벤셔널 데드리프트 (매 반복 데드스톱)","r":[{"l":"SET 1","k":"dead","p":0.825,"n":4,"m":"RIR 2~3"},{"l":"SET 2","k":"dead","p":0.825,"n":4,"m":"RIR 2~3"},{"l":"SET 3","k":"dead","p":0.825,"n":4,"m":"RIR 2~3"}]},{"t":"보조A : 일시정지 스쿼트 (2초)","r":[{"l":"SET 1","k":"squat","p":0.675,"n":5,"m":"정지 2초"},{"l":"SET 2","k":"squat","p":0.675,"n":5,"m":"정지 2초"},{"l":"SET 3","k":"squat","p":0.675,"n":5,"m":"정지 2초"}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"힙쓰러스트","s":"3 × 10","m":"상단 1초 수축"},{"l":"셋업 큐 점검","s":"매 세트 전","m":"슬랙→바닥밀기→엉덩이·어깨 동시"}]}]}]},"4":{"t":"거인화 v3.0 프로그램  |  4주차  |  강도 유지","tip":"💡 4주차: 강도 유지 주. 컨디션 나쁘면 메인만 하고 보조는 2세트로 줄여도 OK (스킵 아님).","d":[{"n":"가슴 / 등 (벤치 + 클로즈그립)","b":[{"t":"메인 : 벤치프레스","r":[{"l":"SET 1","k":"bench","p":0.825,"n":5,"m":"RIR 2"},{"l":"SET 2","k":"bench","p":0.825,"n":5,"m":"RIR 2"},{"l":"SET 3","k":"bench","p":0.825,"n":5,"m":"RIR 2"}]},{"t":"보조A : 클로즈그립 벤치 (삼두 락아웃)","r":[{"l":"SET 1","k":"bench","p":0.625,"n":8,"m":null},{"l":"SET 2","k":"bench","p":0.625,"n":8,"m":null},{"l":"SET 3","k":"bench","p":0.625,"n":8,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"풀업 / 랫풀다운","s":"3 × 6~10","m":"RIR 2, 풀업 우선"},{"l":"밴드 풀어파트","s":"2 × 15","m":"운동 전 먼저"}]}]},{"n":"스쿼트 + 하체 (벤치 없음)","b":[{"t":"메인 : 스쿼트","r":[{"l":"SET 1","k":"squat","p":0.825,"n":5,"m":"RIR 2"},{"l":"SET 2","k":"squat","p":0.825,"n":5,"m":"RIR 2"},{"l":"SET 3","k":"squat","p":0.825,"n":5,"m":"RIR 2"}]},{"t":"보조A : 루마니안 데드리프트","r":[{"l":"SET 1","k":"dead","p":0.575,"n":8,"m":null},{"l":"SET 2","k":"dead","p":0.575,"n":8,"m":null},{"l":"SET 3","k":"dead","p":0.575,"n":8,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"레그프레스","s":"3 × 10~12","m":"RIR 2, 풀 ROM"},{"l":"벤트오버 레터럴 레이즈","s":"3 × 12~20","m":"레그프레스 사이"}]}]},{"n":"어깨 / 팔 + 벤치 볼륨","b":[{"t":"메인 : 밀리터리 프레스","r":[{"l":"SET 1","k":"ohp","p":0.825,"n":5,"m":"RIR 2"},{"l":"SET 2","k":"ohp","p":0.825,"n":5,"m":"RIR 2"},{"l":"SET 3","k":"ohp","p":0.825,"n":5,"m":"RIR 2"}]},{"t":"보조A : 벤치프레스 (볼륨)","r":[{"l":"SET 1","k":"bench","p":0.725,"n":8,"m":null},{"l":"SET 2","k":"bench","p":0.725,"n":8,"m":null},{"l":"SET 3","k":"bench","p":0.725,"n":8,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"시티드 케이블로우","s":"3 × 8~10","m":"당긴 채 1초 수축"},{"l":"컬+삼두 슈퍼셋","s":"3 × 10~12","m":"쉬지 않고 연속"}]}]},{"n":"데드리프트 + 일시정지 스쿼트","b":[{"t":"메인 : 컨벤셔널 데드리프트 (매 반복 데드스톱)","r":[{"l":"SET 1","k":"dead","p":0.85,"n":4,"m":"RIR 2"},{"l":"SET 2","k":"dead","p":0.85,"n":4,"m":"RIR 2"},{"l":"SET 3","k":"dead","p":0.85,"n":4,"m":"RIR 2"}]},{"t":"보조A : 일시정지 스쿼트 (2초)","r":[{"l":"SET 1","k":"squat","p":0.7,"n":5,"m":"정지 2초"},{"l":"SET 2","k":"squat","p":0.7,"n":5,"m":"정지 2초"},{"l":"SET 3","k":"squat","p":0.7,"n":5,"m":"정지 2초"}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"힙쓰러스트","s":"3 × 10","m":"상단 1초 수축"},{"l":"셋업 큐 점검","s":"매 세트 전","m":"슬랙→바닥밀기→엉덩이·어깨 동시"}]}]}]},"5":{"t":"거인화 v3.0 프로그램  |  5주차  |  피크 (87.5%×3)","tip":"💡 5주차: 87.5%×3 피크. 6주차 테스트를 위해 보조는 RIR 3으로 쉽게. 이번 주 수면 7시간 사수.","d":[{"n":"가슴 / 등 (벤치 + 클로즈그립)","b":[{"t":"메인 : 벤치프레스","r":[{"l":"SET 1","k":"bench","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 2","k":"bench","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 3","k":"bench","p":0.875,"n":3,"m":"RIR 2"}]},{"t":"보조A : 클로즈그립 벤치 (삼두 락아웃)","r":[{"l":"SET 1","k":"bench","p":0.65,"n":6,"m":null},{"l":"SET 2","k":"bench","p":0.65,"n":6,"m":null},{"l":"SET 3","k":"bench","p":0.65,"n":6,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"풀업 / 랫풀다운","s":"3 × 6~10","m":"RIR 2, 풀업 우선"},{"l":"밴드 풀어파트","s":"2 × 15","m":"운동 전 먼저"}]}]},{"n":"스쿼트 + 하체 (벤치 없음)","b":[{"t":"메인 : 스쿼트","r":[{"l":"SET 1","k":"squat","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 2","k":"squat","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 3","k":"squat","p":0.875,"n":3,"m":"RIR 2"}]},{"t":"보조A : 루마니안 데드리프트","r":[{"l":"SET 1","k":"dead","p":0.6,"n":6,"m":null},{"l":"SET 2","k":"dead","p":0.6,"n":6,"m":null},{"l":"SET 3","k":"dead","p":0.6,"n":6,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"레그프레스","s":"3 × 10~12","m":"RIR 2, 풀 ROM"},{"l":"벤트오버 레터럴 레이즈","s":"3 × 12~20","m":"레그프레스 사이"}]}]},{"n":"어깨 / 팔 + 벤치 볼륨","b":[{"t":"메인 : 밀리터리 프레스","r":[{"l":"SET 1","k":"ohp","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 2","k":"ohp","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 3","k":"ohp","p":0.875,"n":3,"m":"RIR 2"}]},{"t":"보조A : 벤치프레스 (볼륨)","r":[{"l":"SET 1","k":"bench","p":0.75,"n":6,"m":null},{"l":"SET 2","k":"bench","p":0.75,"n":6,"m":null},{"l":"SET 3","k":"bench","p":0.75,"n":6,"m":null}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"시티드 케이블로우","s":"3 × 8~10","m":"당긴 채 1초 수축"},{"l":"컬+삼두 슈퍼셋","s":"3 × 10~12","m":"쉬지 않고 연속"}]}]},{"n":"데드리프트 + 일시정지 스쿼트","b":[{"t":"메인 : 컨벤셔널 데드리프트 (매 반복 데드스톱)","r":[{"l":"SET 1","k":"dead","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 2","k":"dead","p":0.875,"n":3,"m":"RIR 2"},{"l":"SET 3","k":"dead","p":0.875,"n":3,"m":"RIR 2"}]},{"t":"보조A : 일시정지 스쿼트 (2초)","r":[{"l":"SET 1","k":"squat","p":0.725,"n":4,"m":"정지 2초"},{"l":"SET 2","k":"squat","p":0.725,"n":4,"m":"정지 2초"},{"l":"SET 3","k":"squat","p":0.725,"n":4,"m":"정지 2초"}]},{"t":"보조B (고정 · 선택 없음)","r":[{"l":"힙쓰러스트","s":"3 × 10","m":"상단 1초 수축"},{"l":"셋업 큐 점검","s":"매 세트 전","m":"슬랙→바닥밀기→엉덩이·어깨 동시"}]}]}]},"6":{"t":"거인화 v3.0 프로그램  |  6주차  |  테스트 주","tip":"💡 6주차: 테스트 주. 월 벤치 / 화 스쿼트 / 수 OHP / 목 데드. 결과로 설정의 1RM을 갱신한 뒤 다음 사이클 시작 (e1RM 말고 실제 성공 무게 기준).","d":[{"n":"가슴 / 등 (벤치 + 클로즈그립)","b":[{"t":"워밍업 : 벤치프레스 (최소)","r":[{"l":"WU 1","k":"bench","p":0.6,"n":5,"m":null},{"l":"WU 2","k":"bench","p":0.75,"n":3,"m":null},{"l":"WU 3","k":"bench","p":0.9,"n":1,"m":null}]},{"t":"본 시도 : 벤치프레스 1RM","r":[{"l":"시도 1","k":"bench","p":1.0,"n":1,"m":"성공 시 다음"},{"l":"시도 2","k":"bench","p":1.025,"n":1,"m":"성공 시 다음"},{"l":"시도 3","k":"bench","p":1.05,"n":1,"m":"마지막"}]},{"t":"보조B","r":[{"l":"밴드 풀어파트","s":"2 × 15","m":"워밍업 전에"}]}]},{"n":"스쿼트 + 하체 (벤치 없음)","b":[{"t":"워밍업 : 스쿼트 (최소)","r":[{"l":"WU 1","k":"squat","p":0.6,"n":5,"m":null},{"l":"WU 2","k":"squat","p":0.75,"n":3,"m":null},{"l":"WU 3","k":"squat","p":0.9,"n":1,"m":null}]},{"t":"본 시도 : 스쿼트 1RM","r":[{"l":"시도 1","k":"squat","p":1.0,"n":1,"m":"성공 시 다음"},{"l":"시도 2","k":"squat","p":1.025,"n":1,"m":"성공 시 다음"},{"l":"시도 3","k":"squat","p":1.05,"n":1,"m":"마지막"}]}]},{"n":"어깨 / 팔 + 벤치 볼륨","b":[{"t":"워밍업 : 밀리터리 프레스 (최소)","r":[{"l":"WU 1","k":"ohp","p":0.6,"n":5,"m":null},{"l":"WU 2","k":"ohp","p":0.75,"n":3,"m":null},{"l":"WU 3","k":"ohp","p":0.9,"n":1,"m":null}]},{"t":"본 시도 : 밀리터리 프레스 1RM","r":[{"l":"시도 1","k":"ohp","p":1.0,"n":1,"m":"성공 시 다음"},{"l":"시도 2","k":"ohp","p":1.04,"n":1,"m":"성공 시 다음"},{"l":"시도 3","k":"ohp","p":1.08,"n":1,"m":"마지막"}]}]},{"n":"데드리프트 + 일시정지 스쿼트","b":[{"t":"워밍업 : 컨벤셔널 데드리프트 (최소)","r":[{"l":"WU 1","k":"dead","p":0.6,"n":5,"m":null},{"l":"WU 2","k":"dead","p":0.75,"n":3,"m":null},{"l":"WU 3","k":"dead","p":0.9,"n":1,"m":null}]},{"t":"본 시도 : 컨벤셔널 데드리프트 1RM","r":[{"l":"시도 1","k":"dead","p":1.0,"n":1,"m":"성공 시 다음"},{"l":"시도 2","k":"dead","p":1.025,"n":1,"m":"성공 시 다음"},{"l":"시도 3","k":"dead","p":1.05,"n":1,"m":"마지막"}]},{"t":"보조B","r":[{"l":"셋업 큐 점검","s":"매 시도 전","m":"슬랙→바닥밀기→엉덩이·어깨 동시"}]}]}]}};
@@ -176,7 +203,7 @@ const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)};
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
-const APPV='web17';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const APPV='web18';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -422,7 +449,7 @@ function vTodayFocus(){
   h+='</div>'+lackCard()+(ui.add?addPanel():'');
   h=(ui.ormq&&ui.ormq.att?'':ormqHtml())+(conflict&&conflict===date?conflictHtml():'')+h;
   if(!n)return h;
-  h+=`<div class="fxbar"><span>${i<n?'종목 '+(i+1)+' / '+n:'마무리'} · 세트 ${st.done}/${st.total}</span><button class="btn" data-a="fxall" style="min-height:36px;padding:4px 12px">${fxAll?'목록 닫기':'전체 보기'}</button></div>
+  h+=`<div class="fxbar"><span>${i<n?'종목 '+(i+1)+' / '+n:'마무리'} · 세트 ${st.done}/${st.total}</span><button class="btn" data-a="fxall" style="padding:4px 12px">${fxAll?'목록 닫기':'전체 보기'}</button></div>
   <div class="dots">${cur.exercises.map((e,k)=>`<button data-a="fxgo" data-i="${k}" class="${k===i?'on':exDone(e)?'ok':''}" aria-label="${esc(cleanName(e.name)||'운동 '+(k+1))}">${k+1}</button>`).join('')}<button data-a="fxgo" data-i="${n}" class="${i===n?'on':''}">끝</button></div>`;
   if(fxAll){
     h+=`<div class="card fxlist">${cur.exercises.map((e,k)=>{const dn=e.check?(e.done?1:0):e.sets.filter(q=>q.done).length,tt=e.check?1:e.sets.length;return`<div class="r"><button class="nm" data-a="fxgo" data-i="${k}"><span style="min-width:0">${k+1}. ${esc(cleanName(e.name)||'(이름 없음)')}${e.ss?` <span class="tag">슈퍼세트 ${ssLabel(e.ss)}</span>`:''}</span><span class="mute">${dn}/${tt}${exDone(e)?' ✓':''}</span></button><button class="mv" data-a="mvex" data-i="${k}" data-d="-1" ${k?'':'disabled'} aria-label="위로">↑</button><button class="mv" data-a="mvex" data-i="${k}" data-d="1" ${k<cur.exercises.length-1?'':'disabled'} aria-label="아래로">↓</button></div>`}).join('')}
@@ -596,15 +623,16 @@ function vEx(e,i){
   h+=setHead(unitOf(e));
   const nxJ=e.sets.findIndex(q=>!q.done);
   e.sets.forEach((s,j)=>{
-    const pl=e.lift&&s.tw?plateStr(s.tw):'';
-    h+=`<div class="set ${s.done?'done':''} ${s.fail?'failed':''} ${!s.done&&j===nxJ?'cur':''}">
+    const pl=e.lift&&s.tw?plateStr(s.tw):'',op=setOpen(e,s,i,j,nxJ);
+    h+=`<div class="set ${s.done?'done':''} ${s.fail?'failed':''} ${!s.done&&j===nxJ?'cur':''} ${popK===i+':'+j?'pop':''}">
       <button class="stype ${s.type||''}" data-a="stype" data-i="${i}" data-j="${j}" aria-label="세트 종류">${s.type==='warm'?'W':s.type==='drop'?'D':s.type==='fail'?'F':e.sets.slice(0,j).filter(x=>x.type!=='warm').length+1}</button>
-      ${setInputs(e,s,i,j)}
-      <button class="ok" data-a="done" data-i="${i}" data-j="${j}" aria-label="완료">✓</button>
+      ${setInputs(e,s,i,j,op)}
+      <button class="ok" data-a="done" data-i="${i}" data-j="${j}" aria-label="${s.done?'완료 취소':'세트 완료'}" aria-pressed="${s.done?'true':'false'}">✓</button>
       ${shortfall(s)&&!e.attempt?`<div class="tgt">미달 사유 ${['힘 부족','통증','폼 무너짐','시간 부족','기타'].map(v=>`<button class="chip" style="min-height:40px;${s.why===v?'background:var(--acc);color:var(--acc-fg);border-color:var(--acc)':''}" data-a="why" data-i="${i}" data-j="${j}" data-v="${v}">${v}</button>`).join(' ')}</div>`:''}
       ${s.pr?`<div class="tgt" style="color:var(--accT);font-weight:700">🏆 ${esc(s.pr)}</div>`:''}
       ${s.done&&s.rir==='5+'&&s.type!=='warm'&&!e.attempt?`<div class="tgt">RIR 5+ · 너무 쉬운 세트로 보고 주간 부위별 세트에 세지 않음</div>`:''}
       ${s.tw||s.tr?`<div class="tgt">목표 ${s.tw?nf(s.tw)+'kg':''}${s.tw&&s.tr?' × ':''}${esc(s.tr||'')}${pl?` <span class="plates">· ${pl}</span>`:''}</div>`:''}
+      ${op?sedit(e,s,i,j):''}
     </div>`;
   });
   if(e.attempt){const ok=e.sets.filter(q=>q.done&&!q.fail&&+q.w),bw=ok.length?Math.max(...ok.map(q=>+q.w)):0;
@@ -711,9 +739,20 @@ function setHead(u){
   if(u==='t')return`<div class="sethead" style="margin-top:8px"><span>#</span><span style="grid-column:span 2">${c[1]}</span><span></span><span></span></div>`;
   return`<div class="sethead" style="margin-top:8px">${c.map(x=>`<span>${x}</span>`).join('')}<span></span></div>`;
 }
-function setInputs(e,s,i,j){
+const RIRS=[['0','0'],['1','1'],['2','2'],['3','3'],['4+','4'],['5+','5+']];
+const rirL=v=>v==='4+'?'4':String(v);
+let popK=null;
+function setOpen(e,s,i,j,nxJ){const u=unitOf(e);if(u==='t'||u==='td')return false;const f=ui.fs;if(f!=null&&f.split(':')[0]===String(i))return f===i+':'+j;return !s.done&&j===nxJ}
+function sedit(e,s,i,j){
   const u=unitOf(e),ax=`data-i="${i}" data-j="${j}"`;
-  const rir=e.attempt?`<button class="xk" data-a="fail" ${ax}>${s.fail?'실패':'실패?'}</button>`:`<select data-f="rir" ${ax} class="${s.rirAuto?'auto':''}">${[['',''],['0','0'],['1','1'],['2','2'],['3','3'],['4+','4'],['5+','5+']].map(([o,l])=>`<option value="${o}" ${String(s.rir)===o?'selected':''}>${l}</option>`).join('')}</select>`;
+  const st=(f,d,lab)=>`<div class="stp"><button data-a="step" data-f="${f}" data-d="-${d}" ${ax} aria-label="${lab} ${d} 줄이기">−${d}</button><span>${lab}</span><button data-a="step" data-f="${f}" data-d="${d}" ${ax} aria-label="${lab} ${d} 늘리기">+${d}</button></div>`;
+  let h=`<div class="sedit"><div class="stps">${u!=='r'?st('w',2.5,'kg'):''}${st('r',1,'회')}</div>`;
+  if(!e.attempt)h+=`<div class="pills" role="group" aria-label="RIR, 더 할 수 있었던 횟수"><span class="pl">RIR</span>${RIRS.map(([v,l])=>`<button data-a="rir" data-v="${v}" ${ax} aria-pressed="${String(s.rir)===v?'true':'false'}">${l}</button>`).join('')}</div>`;
+  return h+'</div>';
+}
+function setInputs(e,s,i,j,op){
+  const u=unitOf(e),ax=`data-i="${i}" data-j="${j}"`;
+  const rir=e.attempt?`<button class="xk" data-a="fail" ${ax}>${s.fail?'실패':'실패?'}</button>`:`<button class="rv ${s.rirAuto?'auto':''} ${op?'on':''}" data-a="rfocus" ${ax} aria-expanded="${op?'true':'false'}" aria-label="RIR ${s.rir===''||s.rir==null?'미입력':rirL(s.rir)}, 눌러서 고치기">${s.rir===''||s.rir==null?'<span class="mute">–</span>':esc(rirL(s.rir))}</button>`;
   const reps=`<input type="number" inputmode="numeric" data-f="r" ${ax} value="${esc(s.r)}" placeholder="${esc(/^\d+$/.test(String(s.tr))?s.tr:(s.lr||''))}">`;
   if(u==='t')return`<input type="text" inputmode="numeric" data-f="sec" ${ax} value="${esc(secFmt(s.sec))}" placeholder="${esc(s.tr||'1:30')}" style="grid-column:span 2"><span></span>`;
   if(u==='td')return`<input type="number" inputmode="decimal" step="0.5" data-f="min" ${ax} value="${esc(s.min??'')}" placeholder="${esc(tMin(s.tr)||'분')}"><input type="number" inputmode="decimal" step="0.1" data-f="km" ${ax} value="${esc(s.km??'')}" placeholder="km"><span></span>`;
@@ -778,7 +817,7 @@ function weekSets(mon){
 function muscleCard(){
   const mon=addDays(monday(todayStr()),7*(ui.pw||0)),r=weekSets(mon);ui.unk=r.unk;
   return`<div class="card"><span class="tag">주간 부위별 세트 수 (목표 10세트 이상)</span>
-  <div class="row" style="justify-content:space-between;margin:6px 0"><button class="btn" data-a="pw" data-n="-1">◀</button><b>${mon.slice(5)} ~ ${r.end.slice(5)}${(ui.pw||0)===0?' (이번 주)':''}</b><button class="btn" data-a="pw" data-n="1" ${(ui.pw||0)>=0?'disabled':''}>▶</button></div>
+  <div class="row" style="justify-content:space-between;margin:6px 0"><button class="btn" data-a="pw" data-n="-1" style="min-width:48px" aria-label="이전 주">◀</button><b>${mon.slice(5)} ~ ${r.end.slice(5)}${(ui.pw||0)===0?' (이번 주)':''}</b><button class="btn" data-a="pw" data-n="1" style="min-width:48px" aria-label="다음 주" ${(ui.pw||0)>=0?'disabled':''}>▶</button></div>
   ${MUS.map(m=>{const v=r.tot[m];return`<div class="mrow"><span>${m}</span><div class="mbar"><i style="width:${Math.min(100,v/10*100).toFixed(0)}%${v>=10?';background:var(--ok)':''}"></i></div><b class="num" style="text-align:right">${nf(v)}/10</b></div>`}).join('')}
   <div class="mute">주요 근육 1세트, 보조 근육 0.5세트로 센 대략치입니다. 워밍업·RIR 5+ 세트는 제외.</div>
   ${r.unk.length?`<div class="panel"><b>분류 못 한 종목</b><div class="mute">한 번만 고르면 저장되고 이후 자동 집계됩니다.</div>${r.unk.map((n,k)=>`<div class="row" style="margin-top:6px"><span style="flex:1;min-width:0">${esc(n)}</span><select data-mi="${k}" style="width:130px"><option value="">선택…</option>${MUS.map(m=>`<option>${m}</option>`).join('')}<option>집계 제외</option></select></div>`).join('')}</div>`:''}</div>`;
@@ -925,7 +964,7 @@ function vBody(){
   return`<div class="card"><div class="row"><input type="date" id="bdate" value="${bodyDate}" style="flex:1;text-align:left"></div>
   <div class="grid2" style="margin-top:10px">${f('weight','체중 (kg)','0.1')}${f('waist','허리 (cm)','0.1')}${f('bf','체지방률 (%)','0.1')}${f('muscle','골격근량 (kg)','0.1')}</div>
   <label class="f" style="margin-top:10px">메모</label><textarea data-b="note">${esc(b.note||'')}</textarea></div>${trend}
-  ${Object.keys(BODY).sort().reverse().slice(0,14).map(d=>{const x=BODY[d];return`<div class="hist" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${d.slice(5)}</b> <span class="mute">${x.weight?x.weight+'kg ':''}${x.waist?'· 허리 '+x.waist+' ':''}${x.bf?'· 체지방 '+x.bf+'% ':''}${x.muscle?'· 근육 '+x.muscle:''}</span></span><button class="btn" data-a="delbody" data-d="${d}" style="padding:4px 8px;font-size:12px;${ui.delb===d?'background:var(--acc);color:var(--acc-fg)':''}">${ui.delb===d?'정말?':'삭제'}</button></div>`}).join('')}`;
+  ${Object.keys(BODY).sort().reverse().slice(0,14).map(d=>{const x=BODY[d];return`<div class="hist" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${d.slice(5)}</b> <span class="mute">${x.weight?x.weight+'kg ':''}${x.waist?'· 허리 '+x.waist+' ':''}${x.bf?'· 체지방 '+x.bf+'% ':''}${x.muscle?'· 근육 '+x.muscle:''}</span></span><button class="btn" data-a="delbody" data-d="${d}" style="padding:4px 8px;min-width:48px;font-size:12px;${ui.delb===d?'background:var(--acc);color:var(--acc-fg)':''}">${ui.delb===d?'정말?':'삭제'}</button></div>`}).join('')}`;
 }
 function wTrend(ds,WM){
   const m0=monday(todayStr()),wk=[];
@@ -1832,7 +1871,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,input[type=checkbox]');if(!t)return;
   if(t.dataset.tab){ui={};if(t.dataset.tab==='set')setSec=t.dataset.sec||'';tab=t.dataset.tab;if(tab==='today')cur=cur&&cur.date===date?cur:draft(date);render();return}
   if(t.dataset.chr){const c_=chOf(t);if(c_){chSetMode(c_,t.dataset.chr);c_.sel=null;chDraw(c_)}return}
-  if(t.dataset.rest){if(t.dataset.rest==='stop')stopRest();else{if(rest)rest.end+=30000;else startRest(30)}return}
+  if(t.dataset.rest){const r_=t.dataset.rest;if(r_==='stop')stopRest();else if(r_==='pause')restPause();else{if(rest){if(rest.left!=null)rest.left+=30000;else rest.end+=30000;rest.total+=30000;tick()}else startRest(30)}return}
   const a=t.dataset.a;if(!a)return;const i=+t.dataset.i,j=+t.dataset.j;
   if(a==='today'){openDate(todayStr())}
   else if(a==='open'){tab='today';openDate(t.dataset.d)}
@@ -1860,9 +1899,10 @@ document.addEventListener('click',e=>{
       else{const nx=ssNext(i,j);if(nx){stopRest();flash('슈퍼세트 → '+nx.name);if(!S.listView){const k_=cur.exercises.indexOf(nx);if(k_>=0)fx=k_}}else{startRest(e2.rest||90);if(!S.listView&&e2.ss){const k0=cur.exercises.findIndex(x=>x.ss===e2.ss);if(k0>=0&&k0!==i&&!exDone(cur.exercises[k0]))fx=k0}}}
       const pr=s.type==='warm'?null:detectPR(e2,s);
       if(pr){s.pr=pr.label}else delete s.pr;
+      delete ui.fs;popK=i+':'+j;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
       toast(pr?'🏆 '+cleanName(e2.name)+' '+pr.label+'!':'✓ 기록됨',()=>{cur.exercises[i].sets[j]=JSON.parse(snap0);cur.startedAt=st0[0];cur.endedAt=st0[1];stopRest();scheduleSave();render()});
     }else{delete s.pr;delete s.doneAt}
-    scheduleSave();render();
+    scheduleSave();render();popK=null;
   }
   else if(a==='undo'){if(toastUndo){const f=toastUndo;toastUndo=null;$('#toast').hidden=true;f()}}
   else if(a==='stype'){const q=cur.exercises[i].sets[j],o=['','warm','drop','fail'];q.type=o[(o.indexOf(q.type||'')+1)%4];if(!q.type)delete q.type;scheduleSave();render()}
@@ -1890,6 +1930,15 @@ document.addEventListener('click',e=>{
   }
   else if(a==='why'){const q=cur.exercises[i].sets[j];q.why=q.why===t.dataset.v?'':t.dataset.v;scheduleSave();render()}
   else if(a==='cond'){applyCond(t.dataset.c);scheduleSave();render()}
+  else if(a==='step'){const e2=cur.exercises[i],s=e2.sets[j],f=t.dataset.f,d=+t.dataset.d,old=s[f];
+    let pv=null;for(let k=j-1;k>=0;k--){if(e2.sets[k].type===s.type||e2.sets[k].type!=='warm'){pv=e2.sets[k];break}}
+    const has=x=>x!==''&&x!=null&&!isNaN(+x);
+    const base=has(s[f])?+s[f]:f==='w'?(has(s.tw)?+s.tw:pv&&has(pv.w)?+pv.w:0):(/^\d+$/.test(String(s.tr))?+s.tr:has(s.lr)?+s.lr:pv&&has(pv.r)?+pv.r:0);
+    const v=String(Math.max(0,Math.round((base+d)*100)/100));s[f]=v;
+    if(f==='w')for(let k=j+1;k<e2.sets.length;k++){const q=e2.sets[k];if(!q.done&&(q.type||'')===(s.type||'')&&(q.w===old||q.w===''))q.w=v}
+    scheduleSave();render()}
+  else if(a==='rir'){const q=cur.exercises[i].sets[j],v=t.dataset.v;q.rir=q.rir===v&&!q.rirAuto?'':v;delete q.rirAuto;scheduleSave();render()}
+  else if(a==='rfocus'){const e2=cur.exercises[i],k=i+':'+j,open=setOpen(e2,e2.sets[j],i,j,e2.sets.findIndex(q=>!q.done));ui.fs=open?i+':-1':k;render()}
   else if(a==='fail'){const e2=cur.exercises[i],q=e2.sets[j];q.fail=!q.fail;if(q.fail){q.done=false;q.doneAt=Date.now();startRest(e2.rest||150)}else delete q.doneAt;scheduleSave();render()}
   else if(a==='recatt'){const e2=cur.exercises[i],ok=e2.sets.filter(q=>q.done&&!q.fail&&+q.w),bw=Math.max(...ok.map(q=>+q.w));addRecord(e2.lift,bw,cur.date,'테스트('+(cur.week||'')+'주차)',true);render();const q_=document.querySelector('[data-a=ormyes]');if(q_)q_.scrollIntoView({block:'center'})}
   else if(a==='ormyes'){const q=ui.ormq;S.orm[q.lift]=q.kg;saveSettings();ui={};render()}
@@ -2203,11 +2252,15 @@ async function storeImported(prog){
 function upStats(){const el=$('#stats');if(el){stamp();el.innerHTML=statsHtml(stats(cur));const w_=$('#mnwarn');if(w_)w_.textContent=!cur.minutesManual&&autoMinutes(cur)>90?'자동 계산이 '+autoMinutes(cur)+'분으로 길게 나왔습니다. 실제 시간을 입력해 주세요.':''}}
 
 /* ---------- rest timer ---------- */
-function startRest(sec){rest={end:Date.now()+sec*1000};$('#restbar').classList.add('on');clearInterval(restTick);restTick=setInterval(tick,250);tick()}
-function stopRest(){rest=null;clearInterval(restTick);$('#restbar').classList.remove('on')}
+function startRest(sec){rest={end:Date.now()+sec*1000,total:sec*1000};const b=$('#restbar');b.classList.add('on');b.classList.remove('paused','last');clearInterval(restTick);restTick=setInterval(tick,250);tick()}
+function stopRest(){rest=null;clearInterval(restTick);$('#restbar').classList.remove('on','paused','last')}
+function restPause(){if(!rest)return;const b=$('#restbar');if(rest.left!=null){rest.end=Date.now()+rest.left;delete rest.left;clearInterval(restTick);restTick=setInterval(tick,250)}else{rest.left=Math.max(0,rest.end-Date.now());clearInterval(restTick)}tick()}
 function tick(){
-  if(!rest)return;const left=Math.ceil((rest.end-Date.now())/1000);
-  if(left<=0){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}$('#restt').textContent='0:00 · 다음 세트';rest=null;clearInterval(restTick);setTimeout(()=>{if(!rest)$('#restbar').classList.remove('on')},6000);return}
+  if(!rest)return;const b=$('#restbar'),ms=rest.left!=null?rest.left:rest.end-Date.now(),left=Math.ceil(ms/1000);
+  b.classList.toggle('paused',rest.left!=null);b.classList.toggle('last',left<=10);
+  const pz=$('#restpz');if(pz)pz.textContent=rest.left!=null?'계속':'멈춤';
+  const rp=$('#restp');if(rp)rp.style.strokeDashoffset=(119.38*(1-Math.max(0,ms)/(rest.total||1))).toFixed(2);
+  if(left<=0){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}$('#restt').textContent='0:00 · 다음 세트';rest=null;clearInterval(restTick);setTimeout(()=>{if(!rest)$('#restbar').classList.remove('on','last','paused')},6000);return}
   $('#restt').textContent=Math.floor(left/60)+':'+pad(left%60);
 }
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.35)}catch(e){}}
