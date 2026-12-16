@@ -210,7 +210,7 @@ const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)};
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
-const APPV='web22';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const APPV='web23';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -1984,6 +1984,9 @@ document.addEventListener('click',e=>{
   else if(a==='fxnext'){fx=Math.min(cur.exercises.length,fxCur()+1);ui={};render();window.scrollTo(0,0)}
   else if(a==='fxprev'){fx=Math.max(0,fxCur()-1);ui={};render();window.scrollTo(0,0)}
   else if(a==='fxall'){fxAll=!fxAll;render()}
+  else if(a==='sharecard'){shareStart()}
+  else if(a==='sharesave'){shareSave()}
+  else if(a==='shareclose'){ui.share=false;shareImg=null;render()}
   else if(a==='setgo'){setSec=t.dataset.sec||'';exf=null;render();window.scrollTo(0,0)}
   else if(a==='listview'){S.listView=t.checked;saveSettings();render()}
   else if(a==='addrec'){
@@ -2141,7 +2144,87 @@ function finishHtml(){
   ${pl&&pl.volume?`<div class="mute">지난주 같은 요일(${pd.slice(5)}) 볼륨 ${nf(pl.volume)}kg 대비 ${dlt(st.vol,pl.volume,'kg')} (${Math.round((st.vol/pl.volume-1)*100)}%)</div>`:''}
   ${st.done<st.total?`<div class="mute">못 한 세트 ${st.total-st.done}개</div>`:''}
   ${prs.length?`<div style="margin-top:6px"><b>🏆 PR ${prs.length}개</b><div class="mute">${prs.map(esc).join(' · ')}</div></div>`:''}
-  <div class="mute" style="margin-top:6px">자극 부위(세트): ${dm.map(x=>x[0]+' '+nf(x[1])).join(' · ')||'-'}</div>${fsHtml()}</div>`;
+  <div class="mute" style="margin-top:6px">자극 부위(세트): ${dm.map(x=>x[0]+' '+nf(x[1])).join(' · ')||'-'}</div>${fsHtml()}
+  ${ui.share?shareHtml():`<div class="row" style="margin-top:10px"><button class="btn pri" data-a="sharecard">📸 공유 이미지 만들기</button></div>`}</div>`;
+}
+/* ---------- 오늘 운동 공유 이미지 (1080×1350, 인스타 피드·트위터 4:5) ---------- */
+let shareImg=null;
+function shareHtml(){
+  if(!shareImg)return`<div class="panel" id="sharebox"><div class="mute">이미지를 만드는 중입니다…</div></div>`;
+  if(shareImg.err)return`<div class="panel" id="sharebox"><div class="mute">이미지를 만들지 못했습니다: ${esc(shareImg.err)}</div><button class="btn" data-a="shareclose">닫기</button></div>`;
+  return`<div class="panel" id="sharebox"><img src="${shareImg.url}" alt="오늘 운동 공유 이미지" style="display:block;width:100%;border-radius:12px">
+  <div class="row" style="margin-top:8px"><button class="btn pri" data-a="sharesave">이미지 저장</button><button class="btn" data-a="shareclose">닫기</button></div>
+  <div class="mute" style="font-size:12px;margin-top:4px">저장한 사진을 인스타그램이나 트위터에 올리면 됩니다. 미리보기를 길게 눌러 저장해도 됩니다.</div>${shareImg.msg?`<div class="mute" style="margin-top:4px">${esc(shareImg.msg)}</div>`:''}</div>`;
+}
+function shareRows(doc){
+  const rows=[];
+  doc.exercises.forEach(e=>{
+    if(e.check)return;
+    const ss=(e.sets||[]).filter(q=>q.done&&q.type!=='warm');if(!ss.length)return;
+    const u=unitOf(e),pr=ss.some(q=>q.pr);let main='',sub='';
+    if(u==='wr'&&ss.some(q=>+q.w)){
+      const top=ss.reduce((a,q)=>(+q.w>+a.w||(+q.w===+a.w&&+q.r>+a.r))?q:a,ss[0]);
+      const same=ss.every(q=>+q.w===+top.w&&+q.r===+top.r);
+      main=nf(+top.w)+'kg × '+nf(+top.r)+(same&&ss.length>1?' × '+ss.length:'');
+      sub=same?'':ss.length+'세트';
+    }else{main=setTxt(e,ss[0]).replace('×',' × ')+(ss.length>1?' × '+ss.length:'');}
+    const rr=ss.map(q=>q.rir).filter(x=>x!==''&&x!=null);
+    if(rr.length&&!e.attempt)sub=(sub?sub+' · ':'')+'RIR '+rr.map(x=>x==='4+'?'4':x).join('/');
+    if(e.attempt)sub='1RM 시도';
+    rows.push({name:cleanName(e.name)||'운동',main,sub,pr});
+  });
+  return rows;
+}
+async function makeShareImage(doc){
+  const W=1080,H=1350,P=80,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const FB='"Barlow Condensed","Noto Sans KR",sans-serif',FK='"Noto Sans KR",sans-serif';
+  try{await Promise.all(['800 120px "Barlow Condensed"','700 60px "Barlow Condensed"','700 44px "Noto Sans KR"','400 30px "Noto Sans KR"','900 100px "Noto Sans KR"'].map(f=>document.fonts.load(f,'가A1')))}catch(e){}
+  const C={bg:'#0b0c0e',card:'#17191c',fg:'#f2f3f5',mute:'#9aa0a8',line:'#262a30',acc:'#ff6a33'};
+  g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const gr=g.createRadialGradient(W-60,40,10,W-60,40,700);gr.addColorStop(0,'rgba(255,106,51,.28)');gr.addColorStop(1,'rgba(255,106,51,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const fit=(t,font,max)=>{g.font=font;t=String(t);if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  const txt=(t,x,y,font,col,al)=>{g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.fillText(t,x,y)};
+  const d=parseD(doc.date);
+  txt('GYMLOG',P,120,'700 34px '+FB,C.acc);
+  txt(`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${DOW[d.getDay()]})`,W-P,120,'500 34px '+FK,C.mute,'right');
+  const title=strip(doc.dayName||'')||'오늘 운동';
+  txt(fit(title,'900 104px '+FB,W-2*P),P,262,'900 104px '+FB,C.fg);
+  const sub=[doc.progName?strip(doc.progName):'',doc.week&&!doc.free?doc.week+'주차':''].filter(Boolean).join(' · ');
+  if(sub)txt(fit(sub,'400 34px '+FK,W-2*P),P,318,'400 34px '+FK,C.mute);
+  g.fillStyle=C.line;g.fillRect(P,362,W-2*P,2);
+  const rows=shareRows(doc),top=400,maxRows=Math.min(rows.length,6),rowH=Math.min(140,Math.floor(660/Math.max(1,maxRows)));
+  rows.slice(0,maxRows).forEach((r,i)=>{
+    const y=top+i*rowH;
+    g.fillStyle=C.card;g.beginPath();(g.roundRect?g.roundRect(P,y,W-2*P,rowH-14,22):g.rect(P,y,W-2*P,rowH-14));g.fill();
+    if(r.pr){g.fillStyle=C.acc;g.beginPath();(g.roundRect?g.roundRect(P,y,8,rowH-14,4):g.rect(P,y,8,rowH-14));g.fill()}
+    const nameMax=(W-2*P)*0.52;
+    txt(fit(r.name,'700 40px '+FK,nameMax-(r.pr?90:0)),P+34,y+(r.sub?rowH/2-6:rowH/2+8),'700 40px '+FK,C.fg);
+    if(r.pr){g.font='700 40px '+FK;const w=g.measureText(fit(r.name,'700 40px '+FK,nameMax-90)).width,ny=y+(r.sub?rowH/2-6:rowH/2+8);g.fillStyle=C.acc;g.beginPath();(g.roundRect?g.roundRect(P+34+w+14,ny-34,72,40,20):g.rect(P+34+w+14,ny-34,72,40));g.fill();txt('PR',P+34+w+50,ny-4,'700 28px '+FB,'#1a0a02','center')}
+    if(r.sub)txt(fit(r.sub,'400 26px '+FK,nameMax),P+34,y+rowH/2+30,'400 26px '+FK,C.mute);
+    txt(fit(r.main,'700 54px '+FB,(W-2*P)*0.44),W-P-34,y+(rowH-14)/2+20,'700 54px '+FB,C.fg,'right');
+  });
+  if(rows.length>maxRows)txt(`+ ${rows.length-maxRows}개 운동 더`,P+34,top+maxRows*rowH+30,'400 30px '+FK,C.mute);
+  const st=stats(doc),prn=rows.filter(r=>r.pr).length,mins=doc.minutes||0;
+  const cols=[['볼륨',Math.round(st.vol).toLocaleString('ko-KR'),'kg'],['세트',String(st.done),''],mins?['시간',String(mins),'분']:null,prn?['PR',String(prn),'']:null].filter(Boolean);
+  const by=1140,cw=(W-2*P)/cols.length;
+  g.fillStyle=C.line;g.fillRect(P,by-70,W-2*P,2);
+  cols.forEach((k,i)=>{const x=P+i*cw;txt(k[0],x,by-18,'400 28px '+FK,C.mute);g.font='800 76px '+FB;const vw=g.measureText(k[1]).width;txt(k[1],x,by+62,'800 76px '+FB,k[0]==='PR'?C.acc:C.fg);if(k[2])txt(k[2],x+vw+8,by+62,'600 34px '+FK,C.mute)});
+  txt('짐로그로 기록한 오늘의 운동',P,H-70,'400 28px '+FK,C.mute);
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+  return{blob,url:c.toDataURL('image/png')};
+}
+async function shareStart(){
+  shareImg=null;ui.share=true;render();
+  try{shareImg=await makeShareImage(cur)}catch(e){shareImg={err:String(e&&e.message||e)}}
+  render();const b=$('#sharebox');if(b)b.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+async function shareSave(){
+  if(!shareImg||!shareImg.blob)return;const fn='gymlog-'+cur.date+'.png';
+  try{
+    const f=new File([shareImg.blob],fn,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'오늘 운동'});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(shareImg.blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  }catch(e){if(e&&e.name==='AbortError')return;shareImg.msg='저장하지 못했습니다. 미리보기를 길게 눌러 저장해 주세요.';render()}
 }
 function weekAgg(mon){
   const all=Object.assign({},LOGS);if(cur)all[cur.date]=cur;
