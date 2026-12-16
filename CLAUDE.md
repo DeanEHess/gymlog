@@ -7,7 +7,7 @@
 `index.html`, `sw.js`, `manifest.webmanifest`는 `DeanEHess/Private-training-coach` 저장소의 `앱/gymlog.tpl.html`을 `도구/짐로그_공개판_빌드.py`로 변환해서 만든 파일이다. **여기서 `index.html`을 직접 고치면 다음 빌드 때 사라지고, 개인 앱과 공유판에도 반영되지 않는다.**
 
 - 앱을 고칠 때는 Private-training-coach에서 원본을 고치고 다시 빌드한 결과를 이 저장소에 올린다.
-- 이 저장소에서 직접 고쳐도 되는 것은 `README.md`와 이 `CLAUDE.md`뿐이다.
+- 이 저장소에서 직접 고쳐도 되는 것은 `README.md`, 이 `CLAUDE.md`, README 그림 폴더 `docs/`뿐이다. `docs/`의 화면 사진은 공개판 빌드를 모의 데이터로 열어 찍은 것이다(2026-12-16).
 - 급한 버그를 여기서 먼저 고쳤다면, 같은 수정을 원본에도 반영하도록 사용자에게 알린다.
 
 ## 게시 전 확인 (Private-training-coach의 `앱_동기화.md` 요약)

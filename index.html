@@ -210,7 +210,7 @@ const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)};
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
-const APPV='web23';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const APPV='web24';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -2167,7 +2167,8 @@ function shareRows(doc){
       const same=ss.every(q=>+q.w===+top.w&&+q.r===+top.r);
       main=nf(+top.w)+'kg × '+nf(+top.r)+(same&&ss.length>1?' × '+ss.length:'');
       sub=same?'':ss.length+'세트';
-    }else{main=setTxt(e,ss[0]).replace('×',' × ')+(ss.length>1?' × '+ss.length:'');}
+    }else if(u==='wr'){const rs=ss.map(q=>+q.r||0),same=rs.every(x=>x===rs[0]);main=same?nf(rs[0])+'회'+(ss.length>1?' × '+ss.length:''):rs.map(nf).join(' / ')+'회';}
+    else{main=setTxt(e,ss[0]).replace('×',' × ')+(ss.length>1?' × '+ss.length:'');}
     const rr=ss.map(q=>q.rir).filter(x=>x!==''&&x!=null);
     if(rr.length&&!e.attempt)sub=(sub?sub+' · ':'')+'RIR '+rr.map(x=>x==='4+'?'4':x).join('/');
     if(e.attempt)sub='1RM 시도';
