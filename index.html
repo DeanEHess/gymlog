@@ -211,7 +211,7 @@ const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)}
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
 const DISPV='1.0';/* 사용자에게 보이는 버전: 공개 기능이 바뀔 때만 1.1, 1.2로 올린다. APPV는 빌드마다 올리는 내부 번호다 */
-const APPV='web25';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const APPV='web26';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -1885,7 +1885,7 @@ document.addEventListener('click',e=>{
   else if(a==='open'){tab='today';openDate(t.dataset.d)}
   else if(a==='pick'){picked={date,week:+t.dataset.w,day:+t.dataset.d};cur=draft(date);render()}
   else if(a==='done'){
-    const e2=cur.exercises[i],s=e2.sets[j],snap0=JSON.stringify(s),st0=[cur.startedAt,cur.endedAt],uk=i+':'+j;
+    const e2=cur.exercises[i],s=e2.sets[j],snap0=JSON.stringify(s),st0=[cur.startedAt,cur.endedAt],uk=i+':'+j,d0=cur.date;
     if(s.done&&ui.undoK!==uk){ui.undoK=uk;clearTimeout(undoT);undoT=setTimeout(()=>{if(ui.undoK===uk){delete ui.undoK;render()}},3000);render();return}
     delete ui.undoK;clearTimeout(undoT);
     s.done=!s.done;
@@ -1910,7 +1910,7 @@ document.addEventListener('click',e=>{
       const pr=s.type==='warm'?null:detectPR(e2,s);
       if(pr){s.pr=pr.label}else delete s.pr;
       delete ui.fs;popK=i+':'+j;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
-      toast(pr?'🏆 '+cleanName(e2.name)+' '+pr.label+'!':'✓ 기록됨',()=>{cur.exercises[i].sets[j]=JSON.parse(snap0);cur.startedAt=st0[0];cur.endedAt=st0[1];stopRest();scheduleSave();render()});
+      toast(pr?'🏆 '+cleanName(e2.name)+' '+pr.label+'!':'✓ 기록됨',()=>{/* 그사이 운동이 지워지거나 옮겨졌으면 엉뚱한 세트를 되돌리지 않는다 */let ex=cur&&cur.date===d0?(cur.exercises.includes(e2)?e2:cur.exercises[i]):null,k=ex?ex.sets.indexOf(s):-1;if(ex&&k<0&&ex.name===e2.name&&ex.sets[j])k=j;if(!ex||k<0||ex.name!==e2.name){toast('운동 목록이 바뀌어 되돌릴 수 없습니다. 세트의 ✓를 두 번 눌러 취소하세요');return}ex.sets[k]=JSON.parse(snap0);cur.startedAt=st0[0];cur.endedAt=st0[1];stopRest();scheduleSave();render()});
     }else{delete s.pr;delete s.doneAt}
     scheduleSave();render();popK=null;
   }
@@ -1987,6 +1987,7 @@ document.addEventListener('click',e=>{
   else if(a==='fxall'){fxAll=!fxAll;render()}
   else if(a==='sharecard'){shareStart()}
   else if(a==='sharesave'){shareSave()}
+  else if(a==='sharefmt'){if(!shareImg||shareImg.fmt!==t.dataset.v)shareStart(t.dataset.v)}
   else if(a==='shareclose'){ui.share=false;shareImg=null;render()}
   else if(a==='setgo'){setSec=t.dataset.sec||'';exf=null;render();window.scrollTo(0,0)}
   else if(a==='listview'){S.listView=t.checked;saveSettings();render()}
@@ -2148,14 +2149,15 @@ function finishHtml(){
   <div class="mute" style="margin-top:6px">자극 부위(세트): ${dm.map(x=>x[0]+' '+nf(x[1])).join(' · ')||'-'}</div>${fsHtml()}
   ${ui.share?shareHtml():`<div class="row" style="margin-top:10px"><button class="btn pri" data-a="sharecard">📸 공유 이미지 만들기</button></div>`}</div>`;
 }
-/* ---------- 오늘 운동 공유 이미지 (1080×1350, 인스타 피드·트위터 4:5) ---------- */
+/* ---------- 오늘 운동 공유 이미지 (피드 4:5 1080×1350, 스토리 9:16 1080×1920) ---------- */
 let shareImg=null;
 function shareHtml(){
   if(!shareImg)return`<div class="panel" id="sharebox"><div class="mute">이미지를 만드는 중입니다…</div></div>`;
   if(shareImg.err)return`<div class="panel" id="sharebox"><div class="mute">이미지를 만들지 못했습니다: ${esc(shareImg.err)}</div><button class="btn" data-a="shareclose">닫기</button></div>`;
-  return`<div class="panel" id="sharebox"><img src="${shareImg.url}" alt="오늘 운동 공유 이미지" style="display:block;width:100%;border-radius:12px">
+  const fb=(f,l)=>`<button class="chip" data-a="sharefmt" data-v="${f}" aria-pressed="${shareImg.fmt===f}" style="${shareImg.fmt===f?'background:var(--acc);color:var(--acc-fg);border-color:var(--acc)':''}">${l}</button>`;
+  return`<div class="panel" id="sharebox"><div class="chips" style="margin:0 0 8px">${fb('feed','피드 4:5')}${fb('story','스토리 9:16')}</div><img src="${shareImg.url}" alt="오늘 운동 공유 이미지" style="display:block;width:100%;max-width:${shareImg.fmt==='story'?'300px':'100%'};margin:0 auto;border-radius:12px">
   <div class="row" style="margin-top:8px"><button class="btn pri" data-a="sharesave">이미지 저장</button><button class="btn" data-a="shareclose">닫기</button></div>
-  <div class="mute" style="font-size:12px;margin-top:4px">저장한 사진을 인스타그램이나 트위터에 올리면 됩니다. 미리보기를 길게 눌러 저장해도 됩니다.</div>${shareImg.msg?`<div class="mute" style="margin-top:4px">${esc(shareImg.msg)}</div>`:''}</div>`;
+  <div class="mute" style="font-size:12px;margin-top:4px">저장한 사진을 인스타그램이나 SNS에 올리면 됩니다. 미리보기를 길게 눌러 저장해도 됩니다.</div>${shareImg.msg?`<div class="mute" style="margin-top:4px">${esc(shareImg.msg)}</div>`:''}</div>`;
 }
 function shareRows(doc){
   const rows=[];
@@ -2177,8 +2179,11 @@ function shareRows(doc){
   });
   return rows;
 }
-async function makeShareImage(doc){
-  const W=1080,H=1350,P=80,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+async function makeShareImage(doc,fmt){
+  /* fmt 'story' = 인스타 스토리 9:16(1080×1920). 위아래 약 250px은 스토리 화면 글씨에 가려지므로 내용을 가운데로 모은다 */
+  const ST=fmt==='story',nR=Math.min(shareRows(doc).length,ST?7:6);
+  let O=0,sRowH=140;if(ST){O=Math.max(230,Math.round((1920-(400+nR*140+380))/2));if(O===230)sRowH=Math.floor((1530-130-630)/Math.max(1,nR))}
+  const W=1080,H=ST?1920:1350,P=80,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   const FB='"Barlow Condensed","Noto Sans KR",sans-serif',FK='"Noto Sans KR",sans-serif';
   try{await Promise.all(['800 120px "Barlow Condensed"','700 60px "Barlow Condensed"','700 44px "Noto Sans KR"','400 30px "Noto Sans KR"','900 100px "Noto Sans KR"'].map(f=>document.fonts.load(f,'가A1')))}catch(e){}
   const C={bg:'#0b0c0e',card:'#17191c',fg:'#f2f3f5',mute:'#9aa0a8',line:'#262a30',acc:'#ff6a33'};
@@ -2187,14 +2192,14 @@ async function makeShareImage(doc){
   const fit=(t,font,max)=>{g.font=font;t=String(t);if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
   const txt=(t,x,y,font,col,al)=>{g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.fillText(t,x,y)};
   const d=parseD(doc.date);
-  txt('GYMLOG',P,120,'700 34px '+FB,C.acc);
-  txt(`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${DOW[d.getDay()]})`,W-P,120,'500 34px '+FK,C.mute,'right');
+  txt('GYMLOG',P,120+O,'700 34px '+FB,C.acc);
+  txt(`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${DOW[d.getDay()]})`,W-P,120+O,'500 34px '+FK,C.mute,'right');
   const title=strip(doc.dayName||'')||'오늘 운동';
-  txt(fit(title,'900 104px '+FB,W-2*P),P,262,'900 104px '+FB,C.fg);
+  txt(fit(title,'900 104px '+FB,W-2*P),P,262+O,'900 104px '+FB,C.fg);
   const sub=[doc.progName?strip(doc.progName):'',doc.week&&!doc.free?doc.week+'주차':''].filter(Boolean).join(' · ');
-  if(sub)txt(fit(sub,'400 34px '+FK,W-2*P),P,318,'400 34px '+FK,C.mute);
-  g.fillStyle=C.line;g.fillRect(P,362,W-2*P,2);
-  const rows=shareRows(doc),top=400,maxRows=Math.min(rows.length,6),rowH=Math.min(140,Math.floor(660/Math.max(1,maxRows)));
+  if(sub)txt(fit(sub,'400 34px '+FK,W-2*P),P,318+O,'400 34px '+FK,C.mute);
+  g.fillStyle=C.line;g.fillRect(P,362+O,W-2*P,2);
+  const rows=shareRows(doc),top=400+O,maxRows=nR,rowH=ST?Math.min(140,sRowH):Math.min(140,Math.floor((1140-110-top)/Math.max(1,maxRows))),by=ST?top+maxRows*rowH+130:1140;
   rows.slice(0,maxRows).forEach((r,i)=>{
     const y=top+i*rowH;
     g.fillStyle=C.card;g.beginPath();(g.roundRect?g.roundRect(P,y,W-2*P,rowH-14,22):g.rect(P,y,W-2*P,rowH-14));g.fill();
@@ -2208,20 +2213,20 @@ async function makeShareImage(doc){
   if(rows.length>maxRows)txt(`+ ${rows.length-maxRows}개 운동 더`,P+34,top+maxRows*rowH+30,'400 30px '+FK,C.mute);
   const st=stats(doc),prn=rows.filter(r=>r.pr).length,mins=doc.minutes||0;
   const cols=[['볼륨',Math.round(st.vol).toLocaleString('ko-KR'),'kg'],['세트',String(st.done),''],mins?['시간',String(mins),'분']:null,prn?['PR',String(prn),'']:null].filter(Boolean);
-  const by=1140,cw=(W-2*P)/cols.length;
+  const cw=(W-2*P)/cols.length;
   g.fillStyle=C.line;g.fillRect(P,by-70,W-2*P,2);
   cols.forEach((k,i)=>{const x=P+i*cw;txt(k[0],x,by-18,'400 28px '+FK,C.mute);g.font='800 76px '+FB;const vw=g.measureText(k[1]).width;txt(k[1],x,by+62,'800 76px '+FB,k[0]==='PR'?C.acc:C.fg);if(k[2])txt(k[2],x+vw+8,by+62,'600 34px '+FK,C.mute)});
-  txt('짐로그로 기록한 오늘의 운동',P,H-70,'400 28px '+FK,C.mute);
+  txt('짐로그로 기록한 오늘의 운동',P,ST?by+150:H-70,'400 28px '+FK,C.mute);
   const blob=await new Promise(res=>c.toBlob(res,'image/png'));
   return{blob,url:c.toDataURL('image/png')};
 }
-async function shareStart(){
-  shareImg=null;ui.share=true;render();
-  try{shareImg=await makeShareImage(cur)}catch(e){shareImg={err:String(e&&e.message||e)}}
+async function shareStart(fmt){
+  fmt=fmt||'feed';shareImg=null;ui.share=true;render();
+  try{shareImg=Object.assign(await makeShareImage(cur,fmt),{fmt})}catch(e){shareImg={err:String(e&&e.message||e)}}
   render();const b=$('#sharebox');if(b)b.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 async function shareSave(){
-  if(!shareImg||!shareImg.blob)return;const fn='gymlog-'+cur.date+'.png';
+  if(!shareImg||!shareImg.blob)return;const fn='gymlog-'+cur.date+(shareImg.fmt==='story'?'-story':'')+'.png';
   try{
     const f=new File([shareImg.blob],fn,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'오늘 운동'});return}
