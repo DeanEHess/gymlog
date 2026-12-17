@@ -210,8 +210,8 @@ const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)};
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
-const DISPV='1.0',COPYR='© 2026 DeanEHess. 모든 권리 보유. 개인적인 운동 기록 용도로만 쓸 수 있으며, 허락 없이 복제·재배포·상업적으로 이용할 수 없습니다.';/* 사용자에게 보이는 버전: 공개 기능이 바뀔 때만 1.1, 1.2로 올린다. APPV는 빌드마다 올리는 내부 번호다 */
-const APPV='web27';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const DISPV='1.1',COPYR='© 2026 DeanEHess. 모든 권리 보유. 개인적인 운동 기록 용도로만 쓸 수 있으며, 허락 없이 복제·재배포·상업적으로 이용할 수 없습니다.';/* 사용자에게 보이는 버전: 공개 기능이 바뀔 때만 1.1, 1.2로 올린다. APPV는 빌드마다 올리는 내부 번호다 */
+const APPV='web28';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -394,7 +394,7 @@ function vTodayList(){
   if(ui.add)h+=addPanel();
   cur.exercises.forEach((e,i)=>h+=vEx(e,i));
   if(!cur.free||cur.exercises.length){
-    h+=(cur.finishedAt?finishHtml():'')+`<div class="row" style="margin-bottom:12px"><button class="btn" data-a="addex">+ 운동 추가</button></div>
+    h+=(cur.finishedAt?finishHtml():'')+`<div class="row" style="margin-bottom:12px"><button class="btn" data-a="addex">+ 운동 추가</button><button class="btn" data-a="addcardio">+ 유산소</button></div>
     ${endCard()}`;
   }
   return h;
@@ -442,7 +442,7 @@ function vTodayFocus(){
   let h=(window.tutToday?tutToday():'')+`<div class="card fxhead"><div class="row"><input type="date" id="dsel" value="${date}" style="flex:1;text-align:left"><button class="btn" data-a="today">오늘</button></div>`;
   if(cur.free){
     h+=`<p class="mute" style="margin:10px 0 0">${cur.freeChosen?'자유 운동으로 바꿨습니다. 프로그램 운동으로 돌아가려면 Day 고르기 → 날짜 기준 자동을 누르세요.':(s.pre?'프로그램 시작 전입니다.':'오늘은 프로그램상 휴식일입니다.')+' 프로그램의 Day를 고르거나 자유 운동을 기록하세요.'}</p>
-    <div class="row" style="margin-top:8px"><button class="btn" data-a="pickt">Day 고르기</button>${n?'':'<button class="btn pri" data-a="addex">+ 자유 운동 기록</button>'}</div>`;
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="pickt">Day 고르기</button>${n?'':'<button class="btn pri" data-a="addex">+ 자유 운동 기록</button><button class="btn" data-a="addcardio">+ 유산소</button>'}</div>`;
   }else{
     const P=curProg(dp()),wt=(P.weeks[cur.week]||{}).t||'';
     h+=`<div style="margin-top:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><div style="min-width:0"><span class="tag">${cur.week}주차 · Day ${cur.day+1} · ${DOW[d.getDay()]}</span>
@@ -457,18 +457,18 @@ function vTodayFocus(){
   h+='</div>'+lackCard()+(ui.add?addPanel():'');
   h=(ui.ormq&&ui.ormq.att?'':ormqHtml())+(conflict&&conflict===date?conflictHtml():'')+h;
   if(!n)return h;
-  h+=`<div class="fxbar"><span>${i<n?'종목 '+(i+1)+' / '+n:'마무리'} · 세트 ${st.done}/${st.total}</span><button class="btn" data-a="fxall" style="padding:4px 12px">${fxAll?'목록 닫기':'전체 보기'}</button></div>
+  h+=`<div class="fxbar"><span>${i<n?'종목 '+(i+1)+' / '+n:'마무리'} · 세트 ${st.done}/${st.total}</span><span style="display:flex;gap:6px"><button class="btn" data-a="addcardio" style="padding:4px 12px">+ 유산소</button><button class="btn" data-a="fxall" style="padding:4px 12px">${fxAll?'목록 닫기':'전체 보기'}</button></span></div>
   <div class="dots">${cur.exercises.map((e,k)=>`<button data-a="fxgo" data-i="${k}" class="${k===i?'on':exDone(e)?'ok':''}" aria-label="${esc(cleanName(e.name)||'운동 '+(k+1))}">${k+1}</button>`).join('')}<button data-a="fxgo" data-i="${n}" class="${i===n?'on':''}">끝</button></div>`;
   if(fxAll){
     h+=`<div class="card fxlist">${cur.exercises.map((e,k)=>{const dn=e.check?(e.done?1:0):e.sets.filter(q=>q.done).length,tt=e.check?1:e.sets.length;return`<div class="r"><button class="nm" data-a="fxgo" data-i="${k}"><span style="min-width:0">${k+1}. ${esc(cleanName(e.name)||'(이름 없음)')}${e.ss?` <span class="tag">슈퍼세트 ${ssLabel(e.ss)}</span>`:''}</span><span class="mute">${dn}/${tt}${exDone(e)?' ✓':''}</span></button><button class="mv" data-a="mvex" data-i="${k}" data-d="-1" ${k?'':'disabled'} aria-label="위로">↑</button><button class="mv" data-a="mvex" data-i="${k}" data-d="1" ${k<cur.exercises.length-1?'':'disabled'} aria-label="아래로">↓</button></div>`}).join('')}
-    <div class="row" style="margin-top:8px"><button class="btn" data-a="addex">+ 운동 추가</button></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="addex">+ 운동 추가</button><button class="btn" data-a="addcardio">+ 유산소</button></div></div>`;
   }
   if(i<n){
     h+=vEx(cur.exercises[i],i);
     const done=exDone(cur.exercises[i]);
     h+=`<div class="fxnav"><button class="btn" data-a="fxprev" ${i?'':'disabled'}>← 이전</button><button class="btn ${done?'pri':''}" data-a="fxnext">${i+1<n?'다음 운동 →':'마무리 →'}</button></div>`;
   }else{
-    h+=(cur.finishedAt?finishHtml():'')+`<div class="row" style="margin-bottom:12px"><button class="btn" data-a="addex">+ 운동 추가</button></div>`+endCard();
+    h+=(cur.finishedAt?finishHtml():'')+`<div class="row" style="margin-bottom:12px"><button class="btn" data-a="addex">+ 운동 추가</button><button class="btn" data-a="addcardio">+ 유산소</button></div>`+endCard();
   }
   return h;
 }
@@ -640,6 +640,7 @@ function vEx(e,i){
       ${s.pr?`<div class="tgt" style="color:var(--accT);font-weight:700">🏆 ${esc(s.pr)}</div>`:''}
       ${s.done&&s.rir==='5+'&&s.type!=='warm'&&!e.attempt?`<div class="tgt">RIR 5+ · 너무 쉬운 세트로 보고 주간 부위별 세트에 세지 않음</div>`:''}
       ${s.tw||s.tr?`<div class="tgt">목표 ${s.tw?nf(s.tw)+'kg':''}${s.tw&&s.tr?' × ':''}${esc(s.tr||'')}${pl?` <span class="plates">· ${pl}</span>`:''}</div>`:''}
+      ${unitOf(e)==='td'&&cardioKm(e.name)?`<div class="tgt">페이스 <b data-pace="${i}:${j}">${paceTxt(e.name,s.min,s.km)||'시간과 거리를 넣으면 계산됩니다'}</b></div>`:''}
       ${op?sedit(e,s,i,j):''}
     </div>`;
   });
@@ -726,11 +727,20 @@ const unitOf=e=>{const d=exDef(e&&e.name);return(d&&d.u)||'wr'};
 function secParse(v){v=String(v??'').trim();if(!v)return'';const m=v.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];const x=parseFloat(v);return isFinite(x)&&x>=0?Math.round(x):''}
 const secFmt=v=>{if(v===''||v==null||isNaN(+v))return'';v=+v;return Math.floor(v/60)+':'+pad(v%60)};
 function tSec(tr){const x=String(tr??'').trim();let m=x.match(/^(\d+(?:\.\d+)?)\s*분$/);if(m)return Math.round(+m[1]*60);return secParse(x.replace(/\s*초$/,''))}
+/* ---------- 유산소 (1.1): 시간 입력·표시, 페이스 ---------- */
+const CARDIO=[['러닝',1],['걷기',1],['사이클',1],['로잉',1],['천국의 계단',0],['줄넘기',0]];
+const cardioKm=n=>{const c=CARDIO.find(x=>x[0]===n);return c?!!c[1]:true};
+function minParse(v){v=String(v??'').trim();if(!v)return'';let m=v.match(/^(\d+):(\d{1,2}):(\d{1,2})$/);if(m)return Math.round((+m[1]*60+ +m[2]+ +m[3]/60)*1000)/1000;m=v.match(/^(\d+):(\d{1,2})$/);if(m)return Math.round((+m[1]+ +m[2]/60)*1000)/1000;m=v.match(/^(\d+(?:\.\d+)?)\s*분?$/);return m?+m[1]:''}
+function minIn(m){if(m===''||m==null||isNaN(+m))return'';const t=Math.round(+m*60),h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60;return h?h+':'+pad(mm)+':'+pad(ss):(ss?mm+':'+pad(ss):String(mm))}
+function hms(m){if(m===''||m==null||isNaN(+m))return'';const t=Math.round(+m*60),h=Math.floor(t/3600);return(h?h+':'+pad(Math.floor(t%3600/60)):Math.floor(t/60))+':'+pad(t%60)}
+function minFmt(m){const x=minIn(m);return x===''?'':(/:/.test(x)?x:x+'분')}
+const isBike=n=>/사이클|자전거|바이크|스피닝|cycl|bike/i.test(n||'');
+function paceTxt(name,min,km){min=+min;km=+km;if(!(min>0&&km>0))return'';if(isBike(name))return nf(Math.round(km/(min/60)*10)/10)+'km/h';const p=Math.round(min/km*60);return Math.floor(p/60)+"'"+pad(p%60)+'"/km'}
 function tMin(tr){const m=String(tr??'').trim().match(/^(\d+(?:\.\d+)?)\s*분?$/);return m?+m[1]:''}
 function setTxt(e,q){
   const u=unitOf(e);
   if(u==='t')return q.sec!==''&&q.sec!=null?secFmt(q.sec):'-';
-  if(u==='td')return[q.min?nf(+q.min)+'분':'',q.km?nf(+q.km)+'km':''].filter(Boolean).join(' ')||'-';
+  if(u==='td'){const pc=paceTxt(e.name,q.min,q.km);return([q.min?minFmt(q.min):'',q.km?nf(+q.km)+'km':''].filter(Boolean).join(' ')||'-')+(pc?' ('+pc+')':'')}
   if(u==='r')return(+q.w?nf(q.w)+'kg×':'')+(q.r!==''&&q.r!=null?nf(q.r)+'회':'-');
   return(nf(q.w)||'-')+'×'+(nf(q.r)||'-');
 }
@@ -763,7 +773,7 @@ function setInputs(e,s,i,j,op){
   const rir=e.attempt?`<button class="xk" data-a="fail" ${ax}>${s.fail?'실패':'실패?'}</button>`:`<button class="rv ${s.rirAuto?'auto':''} ${op?'on':''}" data-a="rfocus" ${ax} aria-expanded="${op?'true':'false'}" aria-label="RIR ${s.rir===''||s.rir==null?'미입력':rirL(s.rir)}, 눌러서 고치기">${s.rir===''||s.rir==null?'<span class="mute">–</span>':esc(rirL(s.rir))}</button>`;
   const reps=`<input type="number" inputmode="numeric" data-f="r" ${ax} value="${esc(s.r)}" placeholder="${esc(/^\d+$/.test(String(s.tr))?s.tr:(s.lr||''))}">`;
   if(u==='t')return`<input type="text" inputmode="numeric" data-f="sec" ${ax} value="${esc(secFmt(s.sec))}" placeholder="${esc(s.tr||'1:30')}" style="grid-column:span 2"><span></span>`;
-  if(u==='td')return`<input type="number" inputmode="decimal" step="0.5" data-f="min" ${ax} value="${esc(s.min??'')}" placeholder="${esc(tMin(s.tr)||'분')}"><input type="number" inputmode="decimal" step="0.1" data-f="km" ${ax} value="${esc(s.km??'')}" placeholder="km"><span></span>`;
+  if(u==='td')return`<input type="text" inputmode="decimal" data-f="min" ${ax} value="${esc(minIn(s.min))}" placeholder="${esc(tMin(s.tr)||'분 또는 27:31')}"><input type="number" inputmode="decimal" step="0.1" data-f="km" ${ax} value="${esc(s.km??'')}" placeholder="km"><span></span>`;
   if(u==='r')return`<span class="mute" style="text-align:center;font-size:12px">맨몸</span>${reps}${rir}`;
   return`<input type="number" inputmode="decimal" step="0.5" data-f="w" ${ax} value="${esc(s.w)}" placeholder="${esc(s.tw??'')}">${reps}${rir}`;
 }
@@ -886,6 +896,18 @@ function deleteBody(d){
 function setBody(d,k,v){
   const b=BODY[d]=BODY[d]||{date:d};b[k]=v===''?'':(typeof v==='number'?v:v);
   pend.add(d);lsSet('gl:body:'+d,b);clearTimeout(bodyT);setSync('busy');bodyT=setTimeout(()=>{bodyT=null;saveBody(d)},700);
+}
+async function doCsv(){
+  const all=Object.assign({},LOGS);if(cur&&cur.date&&cur.exercises&&cur.exercises.some(e=>(e.sets||[]).some(q=>q.done)))all[cur.date]=cur;
+  const q_=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['날짜','요일','프로그램','Day','운동','세트','종류','무게(kg)','횟수','RIR','시간','거리(km)','페이스','운동 메모']];
+  Object.keys(all).sort().forEach(d=>{const L=all[d];if(!L||!L.exercises)return;const dw=DOW[parseD(d).getDay()];
+    L.exercises.forEach(e=>{if(e.check){if(e.done)rows.push([d,dw,strip(L.progName||''),strip(L.dayName||''),e.name,'','체크','','','','','','',e.memo||'']);return}
+      const u=unitOf(e);let n=0;(e.sets||[]).forEach(q=>{if(!q.done)return;n++;
+        rows.push([d,dw,strip(L.progName||''),strip(L.dayName||''),cleanName(e.name),n,{warm:'웜업',drop:'드롭',fail:'한계'}[q.type]||'',u==='wr'||u==='r'?q.w:'',u==='wr'||u==='r'?q.r:'',q.rir==='4+'?'4':(q.rir||''),u==='td'?hms(q.min):(u==='t'?secFmt(q.sec):''),u==='td'?q.km:'',u==='td'?paceTxt(e.name,q.min,q.km):'',n===1?(e.memo||''):''])})})});
+  const csv='\ufeff'+rows.map(r=>r.map(q_).join(',')).join('\r\n'),msg=$('#bkmsg');
+  try{await saveBin('gymlog-'+todayStr()+'.csv',csv);if(msg)msg.textContent='CSV를 저장했습니다. 엑셀이나 구글 시트에서 바로 열립니다 ('+(rows.length-1)+'세트).'}
+  catch(e){if(msg)msg.textContent='CSV를 저장하지 못했습니다: '+(e&&e.message||e&&e.code||e)}
 }
 async function doExport(){
   const out={exportedAt:new Date().toISOString(),settings:S,logs:LOGS,body:BODY,profile:PROFILE,programs:Object.values(PROGS).filter(x=>!x.builtin)};
@@ -1867,7 +1889,7 @@ function vSet(){
   <p class="mute">원판 표시는 25/20/15/10/5/2.5/1.25kg이 있다고 가정한 값입니다.</p></div>
   <div class="card"><h2>저장 상태</h2><div class="mute">짐로그 ${DISPV} (빌드 ${APPV}) · 서버 연결 ${db?'정상':'없음 (이 기기에만 저장)'}<br>이 접속에서 마지막 서버 저장: ${lastSavedAt?new Date(lastSavedAt).toLocaleTimeString('ko-KR'):'아직 없음'}<br>저장 대기: ${(dirty?1:0)+pend.size}건</div><div class="row" style="margin-top:8px"><button class="btn" data-a="flushnow">지금 저장</button></div><div class="mute" style="font-size:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${COPYR}</div></div>
   <div class="card"><h2>백업</h2><div class="mute">전체 기록(운동·몸·프로필·설정·가져온 프로그램)을 JSON 파일로 저장합니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 꼭 저장하세요.</div>
-  <div class="row" style="margin-top:8px"><button class="btn" data-a="export">JSON 백업 저장</button></div><div class="mute" id="bkmsg" style="margin-top:6px"></div><textarea id="bkbox" hidden readonly style="margin-top:6px"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" data-a="export">JSON 백업 저장</button><button class="btn" data-a="csvexp">CSV 내보내기 (엑셀)</button></div><div class="mute" id="bkmsg" style="margin-top:6px"></div><textarea id="bkbox" hidden readonly style="margin-top:6px"></textarea>
   <label class="f" style="margin-top:12px">백업 불러오기</label><input type="file" id="impf" accept=".json,application/json"><div class="mute" id="impmsg" style="margin-top:6px"></div>${isIOS()?'<div class="mute" style="margin-top:6px;font-size:13px">아이폰: 받은 파일은 파일 앱 → 다운로드 폴더에 저장됩니다. 불러올 때도 거기서 고르세요.</div>':''}</div>
   <div class="card"><div class="mute">기록은 이 기기 브라우저에만 저장됩니다. 서버로 보내지 않으며 다른 사람은 볼 수 없습니다. 브라우저 데이터를 지우거나 기기를 바꾸면 사라지니 백업을 저장해 두세요.</div></div>`;
 }
@@ -1964,6 +1986,7 @@ document.addEventListener('click',e=>{
   else if(a==='iostipok'){lsSet('gl:iosTip',1);render()}
   else if(a==='impok'){applyImport()}
   else if(a==='impno'){impData=null;$('#impmsg').textContent='취소했습니다.'}
+  else if(a==='csvexp'){doCsv()}
   else if(a==='aigo'){aiRun()}
   else if(a==='coachcp'){aiCopy(t,COACH_URL,'aibox2')}
   else if(a==='aistop'){if(aiCtl)aiCtl.abort()}
@@ -2046,6 +2069,9 @@ document.addEventListener('click',e=>{
   else if(a==='aldel'){if(S.alias){delete S.alias[t.dataset.k];saveSettings();render()}}
   else if(a==='lackm'){ui.lack=ui.lack===t.dataset.v?null:t.dataset.v;render()}
   else if(a==='lackadd'){const n=(ui.lackOpts||[])[+t.dataset.k];if(n)lackAdd(n)}
+  else if(a==='addcardio'){ui={add:true,cardio:'러닝'};exf=null;render();const c=$('#cardiop');if(c){c.scrollIntoView({block:'center'});const m=$('#cmin');if(m)m.focus()}}
+  else if(a==='cardiotype'){const v1=($('#cmin')||{}).value,v2=($('#ckm')||{}).value;ui.cardio=t.dataset.v;render();const m=$('#cmin');if(m){m.value=v1||'';m.focus()}const kk=$('#ckm');if(kk&&v2)kk.value=v2}
+  else if(a==='cardiook'){cardioAdd()}
   else if(a==='addex'){ui={add:true,q:''};exf=null;render();const q=$('#swq');if(q){q.scrollIntoView({block:'center'});q.focus()}}
   else if(a==='addok'){const q=$('#swq'),nm=canonName(fixParen(q?q.value:''));if(!nm){const q2=$('#swq');if(q2)q2.focus();return}ui={};lackAdd(nm)}
   else if(a==='addno'){ui={};exf=null;render()}
@@ -2066,6 +2092,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.fs&&t.tagName==='INPUT'){if(fsv){fsv[t.dataset.fs]=t.value;if(t.dataset.fs==='dn')fsv.dnT=true}}
   else if(t.dataset.pb){pbInput(t)}
+  else if(t.dataset.f==='min'){const e_=cur.exercises[+t.dataset.i],s=e_.sets[+t.dataset.j];s.min=minParse(t.value);scheduleSave();upStats();const pe=document.querySelector('[data-pace="'+t.dataset.i+':'+t.dataset.j+'"]');if(pe)pe.textContent=paceTxt(e_.name,s.min,s.km)}
   else if(t.dataset.f==='sec'){const s=cur.exercises[+t.dataset.i].sets[+t.dataset.j];s.sec=secParse(t.value);scheduleSave();upStats()}
   else if(t.dataset.exf){if(exf){exf[t.dataset.exf]=t.value}}
   else if(t.dataset.f){const e2=cur.exercises[+t.dataset.i],s=e2.sets[+t.dataset.j],old=s[t.dataset.f];s[t.dataset.f]=t.value;
@@ -2079,6 +2106,7 @@ document.addEventListener('input',e=>{
   else if(t.dataset.mm!==undefined){cur.exercises[+t.dataset.mm].memo=t.value;scheduleSave()}
   else if(t.dataset.sw!==undefined){ui.q=t.value;$('#chips').innerHTML=chipsHtml(t.value)}
   else if(t.dataset.nm){cur.exercises[+t.dataset.i].name=t.value;scheduleSave()}
+  else if(t.id==='cmin'||t.id==='ckm'){const m=$('#cpace');if(m){const mi=minParse(($('#cmin')||{}).value),kv=+(($('#ckm')||{}).value||0),pc=paceTxt(ui.cardio,mi,kv);m.textContent=pc?'페이스 '+pc:(mi>0?minFmt(mi):'')}}
   else if(t.id==='aiq'){aiQ=t.value}
   else if(t.id==='acvt'){acvT=t.value}
   else if(t.id==='note'){cur.note=t.value;scheduleSave()}
@@ -2145,6 +2173,7 @@ function finishHtml(){
   return`<div class="card" style="border-color:var(--ok)"><span class="tag">운동 완료</span><div class="stats">${statsHtml(st)}</div>
   ${pl&&pl.volume?`<div class="mute">지난주 같은 요일(${pd.slice(5)}) 볼륨 ${nf(pl.volume)}kg 대비 ${dlt(st.vol,pl.volume,'kg')} (${Math.round((st.vol/pl.volume-1)*100)}%)</div>`:''}
   ${st.done<st.total?`<div class="mute">못 한 세트 ${st.total-st.done}개</div>`:''}
+  ${(()=>{let m=0,k=0;cur.exercises.forEach(e=>{if(!e.check&&unitOf(e)==='td')(e.sets||[]).forEach(q=>{if(q.done){m+=+q.min||0;k+=+q.km||0}})});return m?`<div class="mute">유산소 ${minFmt(m)}${k?' · '+nf(Math.round(k*100)/100)+'km':''}</div>`:''})()}
   ${prs.length?`<div style="margin-top:6px"><b>🏆 PR ${prs.length}개</b><div class="mute">${prs.map(esc).join(' · ')}</div></div>`:''}
   <div class="mute" style="margin-top:6px">자극 부위(세트): ${dm.map(x=>x[0]+' '+nf(x[1])).join(' · ')||'-'}</div>${fsHtml()}
   ${ui.share?shareHtml():`<div class="row" style="margin-top:10px"><button class="btn pri" data-a="sharecard">📸 공유 이미지 만들기</button></div>`}</div>`;
@@ -2171,9 +2200,10 @@ function shareRows(doc){
       main=nf(+top.w)+'kg × '+nf(+top.r)+(same&&ss.length>1?' × '+ss.length:'');
       sub=same?'':ss.length+'세트';
     }else if(u==='wr'){const rs=ss.map(q=>+q.r||0),same=rs.every(x=>x===rs[0]);main=same?nf(rs[0])+'회'+(ss.length>1?' × '+ss.length:''):rs.map(nf).join(' / ')+'회';}
+    else if(u==='td'){const m=ss.reduce((a,q)=>a+(+q.min||0),0),k=ss.reduce((a,q)=>a+(+q.km||0),0);main=[k?nf(Math.round(k*100)/100)+'km':'',m?minFmt(m):''].filter(Boolean).join(' · ')||'-';const pc=paceTxt(e.name,m,k);if(pc)sub=pc;}
     else{main=setTxt(e,ss[0]).replace('×',' × ')+(ss.length>1?' × '+ss.length:'');}
     const rr=ss.map(q=>q.rir).filter(x=>x!==''&&x!=null);
-    if(rr.length&&!e.attempt)sub=(sub?sub+' · ':'')+'RIR '+rr.map(x=>x==='4+'?'4':x).join('/');
+    if(rr.length&&!e.attempt&&u!=='td')sub=(sub?sub+' · ':'')+'RIR '+rr.map(x=>x==='4+'?'4':x).join('/');
     if(e.attempt)sub='1RM 시도';
     rows.push({name:cleanName(e.name)||'운동',main,sub,pr});
   });
@@ -2212,7 +2242,8 @@ async function makeShareImage(doc,fmt){
   });
   if(rows.length>maxRows)txt(`+ ${rows.length-maxRows}개 운동 더`,P+34,top+maxRows*rowH+30,'400 30px '+FK,C.mute);
   const st=stats(doc),prn=rows.filter(r=>r.pr).length,mins=doc.minutes||0;
-  const cols=[['볼륨',Math.round(st.vol).toLocaleString('ko-KR'),'kg'],['세트',String(st.done),''],mins?['시간',String(mins),'분']:null,prn?['PR',String(prn),'']:null].filter(Boolean);
+  let cm=0,ck=0;doc.exercises.forEach(e=>{if(!e.check&&unitOf(e)==='td')(e.sets||[]).forEach(q=>{if(q.done){cm+=+q.min||0;ck+=+q.km||0}})});
+  const cols=[st.vol>0?['볼륨',Math.round(st.vol).toLocaleString('ko-KR'),'kg']:null,['세트',String(st.done),''],cm?(ck?['유산소',nf(Math.round(ck*10)/10),'km']:['유산소',String(Math.round(cm)),'분']):null,mins?['시간',String(mins),'분']:null,prn?['PR',String(prn),'']:null].filter(Boolean).slice(0,4);
   const cw=(W-2*P)/cols.length;
   g.fillStyle=C.line;g.fillRect(P,by-70,W-2*P,2);
   cols.forEach((k,i)=>{const x=P+i*cw;txt(k[0],x,by-18,'400 28px '+FK,C.mute);g.font='800 76px '+FB;const vw=g.measureText(k[1]).width;txt(k[1],x,by+62,'800 76px '+FB,k[0]==='PR'?C.acc:C.fg);if(k[2])txt(k[2],x+vw+8,by+62,'600 34px '+FK,C.mute)});
@@ -2235,9 +2266,10 @@ async function shareSave(){
 }
 function weekAgg(mon){
   const all=Object.assign({},LOGS);if(cur)all[cur.date]=cur;
-  let days=0,vol=0,sets=0,pr=0;
-  for(let k=0;k<7;k++){const l=all[addDays(mon,k)];if(!l||!l.exercises)continue;const st=stats(l);if(st.done>0){days++;vol+=st.vol;sets+=st.done;l.exercises.forEach(e=>(e.sets||[]).forEach(q=>{if(q.pr)pr++}))}}
-  return{days,vol,sets,pr};
+  let days=0,vol=0,sets=0,pr=0,cmin=0,ckm=0;
+  for(let k=0;k<7;k++){const l=all[addDays(mon,k)];if(!l||!l.exercises)continue;const st=stats(l);if(st.done>0){days++;vol+=st.vol;sets+=st.done;l.exercises.forEach(e=>(e.sets||[]).forEach(q=>{if(q.pr)pr++}))}
+    l.exercises.forEach(e=>{if(e.check||unitOf(e)!=='td')return;(e.sets||[]).forEach(q=>{if(q.done&&q.type!=='warm'){cmin+=+q.min||0;ckm+=+q.km||0}})})}
+  return{days,vol,sets,pr,cmin:Math.round(cmin),ckm:Math.round(ckm*10)/10};
 }
 const LACK_SKIP=['전완','복근','승모근'];
 function lackCard(){
@@ -2269,7 +2301,27 @@ function addTest(k){
   cur.exercises.push({tag:'본 시도',name:nm+' 1RM',lift:k,attempt:true,np:3,rest:240,sets:[1,1.025,1.05].map(p=>({tw:w(p),tr:1,w:w(p),r:1,rir:'',done:false,note:p===1?'성공 시 다음':p<1.05?'성공 시 다음':'마지막'}))});
   ui={};fx=cur.exercises.length-2;fxAll=false;scheduleSave();render();toast((L?LN[k]:k)+' 1RM 측정을 추가했어요');
 }
+function cardioPanel(){
+  const c=ui.cardio||'러닝',km=cardioKm(c);
+  return`<div class="panel" id="cardiop"><b>유산소 기록</b><div class="mute" style="font-size:13px">워치나 러닝 앱에 나온 시간과 거리를 그대로 넣으면 페이스는 자동으로 계산됩니다.</div>
+  <div class="chips" style="margin:8px 0">${CARDIO.map(([n])=>`<button class="chip" data-a="cardiotype" data-v="${n}" aria-pressed="${n===c}" style="${n===c?'background:var(--acc);color:var(--acc-fg);border-color:var(--acc)':''}">${n}</button>`).join('')}</div>
+  <div class="grid2"><div><label class="f">시간 (분 또는 27:31)</label><input id="cmin" type="text" inputmode="decimal" placeholder="30 또는 27:31" autocomplete="off"></div>${km?`<div><label class="f">거리 (km)</label><input id="ckm" type="number" inputmode="decimal" step="0.01" placeholder="5.0"></div>`:'<div></div>'}</div>
+  <div class="mute" id="cpace" style="margin-top:6px;min-height:18px"></div>
+  <div class="row" style="margin-top:6px"><button class="btn pri" data-a="cardiook">기록</button><button class="btn" data-a="addno">취소</button></div></div>`;
+}
+function cardioAdd(){
+  const name=ui.cardio||'러닝',min=minParse(($('#cmin')||{}).value),kmv=($('#ckm')||{}).value,km=kmv===''||kmv==null?'':Math.round(+kmv*100)/100;
+  if(!(min>0)){const m=$('#cpace');if(m)m.textContent='시간을 입력하세요. 예: 30 또는 27:31';return}
+  const k=norm(name);S.ex=S.ex||{};S.mmap=S.mmap||{};
+  if(!exDef(name)){S.ex[k]={n:name,eq:'유산소',m:'없음',m2:[],u:'td'};S.mmap[k]=[];saveSettings()}
+  const set={w:'',r:'',rir:'',min,km,done:true,doneAt:Date.now()};
+  let e=cur.exercises.find(x=>norm(x.name)===k&&unitOf(x)==='td');
+  if(e)e.sets.push(set);else{e={tag:'유산소',name,free:true,rest:60,sets:[set]};cur.exercises.push(e)}
+  fx=cur.exercises.indexOf(e);fxAll=false;ui={};scheduleSave();render();
+  const pc=paceTxt(name,min,km);toast(name+' '+[minFmt(min),km?nf(km)+'km':''].filter(Boolean).join(' · ')+(pc?' · '+pc:'')+' 기록됨');
+}
 function addPanel(){
+  if(ui.cardio!=null)return cardioPanel();
   return`<div class="panel" id="addp"><b>운동 추가</b><div class="row" style="margin-top:6px"><span class="mute" style="font-size:13px">1RM 측정:</span>${Object.keys(LN).map(k=>`<button class="btn" data-a="addtest" data-k="${k}" style="min-height:36px;padding:4px 10px">${LN[k]}</button>`).join('')}</div><input id="swq" data-sw="-1" placeholder="운동 이름 검색 또는 직접 입력" value="${esc(ui.q||'')}" autocomplete="off" style="margin-top:6px"><div class="chips" id="chips">${chipsHtml(ui.q||'')}</div><div class="row"><button class="btn pri" data-a="addok">입력한 이름으로 추가</button><button class="btn" data-a="exfnew" data-src="add">+ 새 종목 만들기</button><button class="btn" data-a="addno">취소</button></div>${exf&&exf.src==='add'?exFormHtml():''}</div>`;
 }
 function mvEx(i,d){
@@ -2304,12 +2356,17 @@ function testWeekCard(){
   if(nx&&(!last||last<monday(todayStr())))h+=`<div class="mute" style="margin-top:6px">다음 측정주: ${nx} (프로그램의 본 시도 주)</div>`;
   return h+'</div>';
 }
+function cardioWeekHtml(a,b){
+  if(!a.cmin&&!b.cmin)return`<div class="mute" style="margin-top:8px">유산소: 이번 주 기록 없음 · 오늘 탭 <b>+ 유산소</b>로 시간과 거리만 넣으면 됩니다.</div>`;
+  const pct=Math.min(100,Math.round(a.cmin/150*100));
+  return`<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><span><b>유산소 ${a.cmin}분</b> <span class="mute">/ 주 150분${a.ckm?' · '+nf(a.ckm)+'km':''}${b.cmin?' (지난주 '+b.cmin+'분)':''}</span></span><span class="mute">${pct}%</span></div><div class="mbar" style="margin-top:4px"><i style="width:${pct}%"></i></div><div class="mute" style="font-size:12px;margin-top:4px">미국스포츠의학회(ACSM)는 중강도 유산소를 주 150분 이상 권합니다.</div></div>`;
+}
 function weekReportCard(){
   const mon=monday(todayStr()),a=weekAgg(mon),b=weekAgg(addDays(mon,-7)),ws=weekSets(mon).tot;
   const low=MUS.filter(m=>ws[m]<10&&!['전완','복근','승모근'].includes(m)).map(m=>m+' '+nf(ws[m]));
   return`<div class="card"><span class="tag">이번 주 요약 (${mon.slice(5)}~)</span>
   <div class="stats"><span><b>${a.days}</b> <span class="mute">일 운동 (지난주 ${b.days})</span></span><span><b>${nf(a.vol)}</b> <span class="mute">kg 볼륨${b.vol?` (지난주 대비 ${Math.round((a.vol/b.vol-1)*100)}%)`:''}</span></span><span><b>${a.pr}</b> <span class="mute">PR</span></span></div>
-  <div class="mute" style="margin-top:6px">10세트 미달 부위: ${low.join(' · ')||'없음'}</div></div>`;
+  <div class="mute" style="margin-top:6px">10세트 미달 부위: ${low.join(' · ')||'없음'}</div>${cardioWeekHtml(a,b)}</div>`;
 }
 function prCard(){
   const all=Object.assign({},LOGS);if(cur)all[cur.date]=cur;const rows=[];
