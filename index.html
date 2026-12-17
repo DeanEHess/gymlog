@@ -210,8 +210,8 @@ const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const addDays=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return fmtD(x)};
 
 let db=null,S=clone(DEF),LOGS={},BODY={},cur=null,date=todayStr(),tab='today',dirty=false,hasFocus=false,picked=null;
-const DISPV='1.0';/* 사용자에게 보이는 버전: 공개 기능이 바뀔 때만 1.1, 1.2로 올린다. APPV는 빌드마다 올리는 내부 번호다 */
-const APPV='web26';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
+const DISPV='1.0',COPYR='© 2026 DeanEHess. 모든 권리 보유. 개인적인 운동 기록 용도로만 쓸 수 있으며, 허락 없이 복제·재배포·상업적으로 이용할 수 없습니다.';/* 사용자에게 보이는 버전: 공개 기능이 바뀔 때만 1.1, 1.2로 올린다. APPV는 빌드마다 올리는 내부 번호다 */
+const APPV='web27';let lastSavedAt=0,toastT=null,toastUndo=null,firstLogSnap=true,conflict=null;const seen={};
 const tmo=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('서버 응답 없음(20초)')),20000))]);
 let ui={},chain=Promise.resolve(),saveT=null,bodyT=null,setT=null,pend=new Set(),bodyDate=date,rest=null,restTick=null;
 
@@ -1865,7 +1865,7 @@ function vSet(){
   <label class="f" style="margin-top:10px">오늘 할 Day 정하는 방식</label><select id="daymode"><option value="date" ${S.dayMode!=='seq'?'selected':''}>요일 기준 (시작일부터 하루씩 Day 1, 2 …)</option><option value="seq" ${S.dayMode==='seq'?'selected':''}>이번 주 순서대로 (한 Day를 하면 다음 날은 다음 Day)</option></select>
   <div class="mute" style="font-size:12px;margin-top:4px">이번 주 순서대로: 쉬는 날이 끼어도 Day가 밀리지 않습니다. 그 주 Day를 다 하면 남은 날은 휴식일로 나옵니다.</div>
   <p class="mute">원판 표시는 25/20/15/10/5/2.5/1.25kg이 있다고 가정한 값입니다.</p></div>
-  <div class="card"><h2>저장 상태</h2><div class="mute">짐로그 ${DISPV} (빌드 ${APPV}) · 서버 연결 ${db?'정상':'없음 (이 기기에만 저장)'}<br>이 접속에서 마지막 서버 저장: ${lastSavedAt?new Date(lastSavedAt).toLocaleTimeString('ko-KR'):'아직 없음'}<br>저장 대기: ${(dirty?1:0)+pend.size}건</div><div class="row" style="margin-top:8px"><button class="btn" data-a="flushnow">지금 저장</button></div></div>
+  <div class="card"><h2>저장 상태</h2><div class="mute">짐로그 ${DISPV} (빌드 ${APPV}) · 서버 연결 ${db?'정상':'없음 (이 기기에만 저장)'}<br>이 접속에서 마지막 서버 저장: ${lastSavedAt?new Date(lastSavedAt).toLocaleTimeString('ko-KR'):'아직 없음'}<br>저장 대기: ${(dirty?1:0)+pend.size}건</div><div class="row" style="margin-top:8px"><button class="btn" data-a="flushnow">지금 저장</button></div><div class="mute" style="font-size:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${COPYR}</div></div>
   <div class="card"><h2>백업</h2><div class="mute">전체 기록(운동·몸·프로필·설정·가져온 프로그램)을 JSON 파일로 저장합니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 꼭 저장하세요.</div>
   <div class="row" style="margin-top:8px"><button class="btn" data-a="export">JSON 백업 저장</button></div><div class="mute" id="bkmsg" style="margin-top:6px"></div><textarea id="bkbox" hidden readonly style="margin-top:6px"></textarea>
   <label class="f" style="margin-top:12px">백업 불러오기</label><input type="file" id="impf" accept=".json,application/json"><div class="mute" id="impmsg" style="margin-top:6px"></div>${isIOS()?'<div class="mute" style="margin-top:6px;font-size:13px">아이폰: 받은 파일은 파일 앱 → 다운로드 폴더에 저장됩니다. 불러올 때도 거기서 고르세요.</div>':''}</div>
